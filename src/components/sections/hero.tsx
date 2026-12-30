@@ -11,6 +11,7 @@ import {
 } from "@/hooks/use-prefers-reduced-motion";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { DURATION, EASE, STAGGER, toSeconds } from "@/lib/motion";
+import { registerHeroIntro, unregisterHeroIntro } from "@/lib/preloader";
 import { siteConfig } from "@/lib/site";
 
 const [firstName, ...lastNameParts] = siteConfig.name.split(" ");
@@ -20,7 +21,7 @@ const lastName = lastNameParts.join(" ");
  * Full-viewport hero: oversized name, tagline, CTAs, availability badge,
  * scroll cue, and the visual slot (`HeroVisual` shows the static poster and
  * upgrades to the lazy WebGL scene when the visit allows it). The preloader
- * gates this intro timeline in Phase 7.
+ * starts this intro timeline inside its exit master timeline.
  */
 export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
@@ -39,7 +40,12 @@ export function Hero() {
       }
 
       const q = gsap.utils.selector(rootRef);
-      const timeline = gsap.timeline({ defaults: { ease: EASE.signature } });
+      // Built paused: the preloader adds this timeline into its exit master
+      // timeline so curtain exit -> hero reveal is one continuous timeline.
+      const timeline = gsap.timeline({
+        paused: true,
+        defaults: { ease: EASE.signature },
+      });
 
       timeline
         .from(q("[data-hero-eyebrow]"), {
@@ -80,6 +86,13 @@ export function Hero() {
           { opacity: 0, duration: toSeconds(DURATION.ui) },
           0.8,
         );
+
+      // Skipped preloader (repeat visit / reduced motion): play immediately.
+      if (registerHeroIntro(timeline)) {
+        timeline.paused(false);
+      }
+
+      return () => unregisterHeroIntro(timeline);
     },
     // revertOnUpdate: when the preference flips to reduced motion mid-intro,
     // the old timeline is reverted (content snaps to its natural visible

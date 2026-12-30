@@ -3,7 +3,9 @@ import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { GrainOverlay } from "@/components/layout/grain-overlay";
 import { Header } from "@/components/layout/header";
+import { Preloader } from "@/components/layout/preloader";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
+import { PRELOADER_INIT_SCRIPT } from "@/lib/preloader-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -42,6 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Applies a stored theme before first paint (no FOUC); dark is the default. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Shows/locks the preloader (or skips it) before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_INIT_SCRIPT }} />
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html:
+              '<style>[data-preloader-overlay]{display:none!important}html[data-preloader="active"]{overflow:auto!important}</style>',
+          }}
+        />
       </head>
       <body id="top" className="flex min-h-full flex-col font-sans">
         <SmoothScroll>
@@ -57,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <Footer />
           <GrainOverlay />
+          <Preloader />
         </SmoothScroll>
       </body>
     </html>

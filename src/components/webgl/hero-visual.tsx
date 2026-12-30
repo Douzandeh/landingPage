@@ -14,6 +14,10 @@ import { HeroPoster } from "@/components/webgl/hero-poster";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/cn";
+import {
+  reportSceneStatus,
+  usePreloaderState,
+} from "@/lib/preloader";
 import type { Theme } from "@/lib/theme";
 import { canUseWebGLHero } from "@/lib/webgl";
 
@@ -61,9 +65,11 @@ class SceneErrorBoundary extends Component<
  */
 function SceneExperience({
   theme,
+  onReady,
   onFailure,
 }: {
   theme: Theme;
+  onReady: () => void;
   onFailure: () => void;
 }) {
   const [ready, setReady] = useState(false);
@@ -109,7 +115,10 @@ function SceneExperience({
           <HeroScene
             theme={theme}
             active={inView && !hidden}
-            onReady={() => setReady(true)}
+            onReady={() => {
+              setReady(true);
+              onReady();
+            }}
             onFailure={onFailure}
           />
         </SceneErrorBoundary>
@@ -135,20 +144,40 @@ export function HeroVisual({ className }: { className?: string }) {
   const hydrated = useHydrated();
   const prefersReducedMotion = usePrefersReducedMotion();
   const { theme } = useTheme();
+  const { sceneTimedOut } = usePreloaderState();
   const [failed, setFailed] = useState(false);
 
   const canRenderScene = useMemo(
     () => hydrated && !prefersReducedMotion && canUseWebGLHero(),
     [hydrated, prefersReducedMotion],
   );
+  // Preloader cap expired before the scene was ready: poster-only for this visit.
+  const showScene = canRenderScene && !failed && !sceneTimedOut;
+
+  // Tell the preloader gate when the scene is loading, ready, or not part of
+  // this visit (no WebGL / low power / data saver / reduced motion).
+  useEffect(() => {
+    if (!hydrated) return;
+    reportSceneStatus(showScene ? "pending" : "fallback");
+  }, [hydrated, showScene]);
+
+  const handleReady = () => reportSceneStatus("ready");
+  const handleFailure = () => {
+    setFailed(true);
+    reportSceneStatus("fallback");
+  };
 
   return (
     <div
       aria-hidden="true"
       className={cn("relative aspect-square w-full select-none", className)}
     >
-      {canRenderScene && !failed ? (
-        <SceneExperience theme={theme} onFailure={() => setFailed(true)} />
+      {showScene ? (
+        <SceneExperience
+          theme={theme}
+          onReady={handleReady}
+          onFailure={handleFailure}
+        />
       ) : (
         <HeroPoster />
       )}
