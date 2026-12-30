@@ -1,4 +1,5 @@
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Wordmark } from "@/components/layout/wordmark";
 import { Container } from "@/components/ui/container";
 import { siteConfig } from "@/lib/site";
@@ -12,7 +13,7 @@ export function Header() {
       <Container className="flex h-header items-center justify-between gap-6">
         <Wordmark />
 
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-3 md:gap-6">
           <nav aria-label="Primary" className="hidden md:block">
             <ul className="flex items-center gap-7">
               {siteConfig.nav.map((item) => (
@@ -32,8 +33,7 @@ export function Header() {
             </ul>
           </nav>
 
-          {/* Phase 3: ThemeToggle mounts here (and in the mobile menu bar). */}
-
+          <ThemeToggle />
           <MobileMenu />
         </div>
       </Container>

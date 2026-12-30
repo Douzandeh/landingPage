@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Wordmark } from "@/components/layout/wordmark";
 import { siteConfig } from "@/lib/site";
 
@@ -161,9 +162,7 @@ export function MobileMenu() {
             </nav>
 
             <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-gutter py-6">
-              <span className="font-mono text-label uppercase text-ink-faint">
-                Based in {siteConfig.location}
-              </span>
+              <ThemeToggle />
               <a
                 href={`mailto:${siteConfig.email}`}
                 className="font-mono text-label uppercase text-ink-muted transition-colors hover:text-accent"
