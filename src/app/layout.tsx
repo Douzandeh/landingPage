@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { GrainOverlay } from "@/components/layout/grain-overlay";
 import { Header } from "@/components/layout/header";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -33,8 +34,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="dark"
+      suppressHydrationWarning
       className={`${bricolage.variable} ${manrope.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Applies a stored theme before first paint (no FOUC); dark is the default. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body id="top" className="flex min-h-full flex-col font-sans">
         <a
           href="#main"

@@ -144,3 +144,23 @@
     outline-offset: 3px;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Theme circular reveal (View Transitions API)                               */
+/* -------------------------------------------------------------------------- */
+
+/* Replace the default cross-fade with a clip-path circle animated from JS
+   (see `src/hooks/use-theme.ts`). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
