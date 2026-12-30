@@ -10,7 +10,8 @@ const EASE_SIGNATURE = [0.16, 1, 0.3, 1] as const;
 
 /**
  * Mobile navigation: full-screen overlay with focus trap, Escape to close,
- * body scroll lock, and reduced-motion aware enter/exit.
+ * body scroll lock, and reduced-motion aware enter/exit. The overlay carries
+ * `data-lenis-prevent` so smooth scroll does not scroll the page behind it.
  */
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
@@ -105,6 +106,7 @@ export function MobileMenu() {
             role="dialog"
             aria-modal="true"
             aria-label="Site menu"
+            data-lenis-prevent=""
             className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-canvas"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
