@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Tag } from "@/components/ui/tag";
-import { HeroPoster } from "@/components/webgl/hero-poster";
+import { HeroVisual } from "@/components/webgl/hero-visual";
 import {
   REDUCED_MOTION_QUERY,
   usePrefersReducedMotion,
@@ -18,8 +18,9 @@ const lastName = lastNameParts.join(" ");
 
 /**
  * Full-viewport hero: oversized name, tagline, CTAs, availability badge,
- * scroll cue, and the static visual slot (the WebGL scene mounts here in
- * Phase 6 and the preloader gates this intro timeline in Phase 7).
+ * scroll cue, and the visual slot (`HeroVisual` shows the static poster and
+ * upgrades to the lazy WebGL scene when the visit allows it). The preloader
+ * gates this intro timeline in Phase 7.
  */
 export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
@@ -165,7 +166,7 @@ export function Hero() {
           data-hero-visual
           className="mx-auto mt-6 w-full max-w-[10.5rem] sm:max-w-[19rem] lg:col-span-5 lg:mt-0 lg:max-w-[29rem] lg:justify-self-end xl:max-w-[32rem]"
         >
-          <HeroPoster />
+          <HeroVisual />
         </div>
       </Container>
 
