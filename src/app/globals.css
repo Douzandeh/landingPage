@@ -137,6 +137,9 @@
     color: var(--ink);
     /* Keeps anchor targets (native and Lenis) clear of the sticky header. */
     scroll-padding-top: var(--spacing-header, 4.5rem);
+    /* Reserve the scrollbar gutter so locking scroll during the preloader
+       (overflow: hidden / Lenis stop) never shifts the layout. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -154,6 +157,26 @@
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preloader shell (state set before paint by PRELOADER_INIT_SCRIPT)          */
+/* -------------------------------------------------------------------------- */
+
+/* Scroll lock while the preloader gate is loading. `!important` keeps the
+   root a scroll container (with a stable gutter) instead of Lenis' stopped
+   `overflow: clip`, so no scrollbar-width layout shift happens on unlock. */
+html[data-preloader="active"] {
+  overflow: hidden !important;
+  /* Paint the reserved scrollbar gutter with the curtain's dark so the
+     overlay still reads full-screen in the light theme. */
+  background-color: #0a0a0c;
+}
+
+/* Skip (repeat visit / reduced motion) and finished states never show the shell. */
+html[data-preloader="skip"] [data-preloader-overlay],
+html[data-preloader="done"] [data-preloader-overlay] {
+  display: none;
 }
 
 /* -------------------------------------------------------------------------- */
