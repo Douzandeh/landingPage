@@ -1,16 +1,14 @@
+import { Hero } from "@/components/sections/hero";
 import { Button } from "@/components/ui/button";
-import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Tag } from "@/components/ui/tag";
 import { siteConfig } from "@/lib/site";
 
-// Temporary placeholder page for Phase 2: validates the layout shell and design
-// tokens. These stub sections are replaced by the real sections in Phases 5–8.
+// The hero is final (Phase 5). The sections below are still placeholders and
+// are replaced by the real scroll-driven sections in Phase 8.
 
-const nameParts = siteConfig.name.split(" ");
-const firstName = nameParts[0];
-const lastName = nameParts.slice(1).join(" ");
+const firstName = siteConfig.name.split(" ")[0];
 
 const projectPlaceholders = ["01", "02", "03", "04"];
 
@@ -55,55 +53,7 @@ const processSteps = [
 export default function Home() {
   return (
     <>
-      <section
-        aria-labelledby="hero-title"
-        className="relative flex min-h-[calc(100svh_-_var(--spacing-header))] flex-col"
-      >
-        <Container className="flex flex-1 flex-col justify-center py-20 md:py-24">
-          <p className="flex items-center gap-3 font-mono text-label uppercase text-ink-muted">
-            <span aria-hidden="true" className="h-px w-8 bg-accent" />
-            {siteConfig.role}
-          </p>
-          <h1 id="hero-title" className="mt-6 font-display text-display-xl text-ink">
-            {firstName}
-            <span className="block">
-              {lastName}
-              <span className="text-accent">.</span>
-            </span>
-          </h1>
-          <p className="mt-8 max-w-copy text-lg leading-relaxed text-ink-muted md:text-xl">
-            I design and build cinematic web experiences where type, motion, and code
-            share the same frame.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            <Button href="#work" size="lg">
-              Explore selected work
-              <span
-                aria-hidden="true"
-                className="transition-transform duration-[var(--duration-micro)] ease-signature group-hover:translate-x-1"
-              >
-                →
-              </span>
-            </Button>
-            <Button href="#contact" size="lg" variant="secondary">
-              Start a project
-            </Button>
-          </div>
-          <div className="mt-10">
-            <Tag dot>Available for select projects</Tag>
-          </div>
-        </Container>
-        <Container className="pb-8">
-          <div className="flex items-center justify-between gap-4 border-t border-line pt-5">
-            <span className="font-mono text-label uppercase text-ink-faint">
-              Scroll to explore
-            </span>
-            <span className="font-mono text-label uppercase text-ink-faint">
-              Portfolio — Vol. 01
-            </span>
-          </div>
-        </Container>
-      </section>
+      <Hero />
 
       <Section id="work" aria-labelledby="work-title" className="border-t border-line">
         <SectionHeading
