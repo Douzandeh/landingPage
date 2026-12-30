@@ -7,6 +7,12 @@ export const siteConfig = {
   role: "Designer & Creative Developer",
   email: "hello@adrianvale.studio",
   location: "Lisbon",
+  hero: {
+    tagline:
+      "I design and build cinematic web experiences where type, motion, and code share the same frame.",
+    availability: "Available for select projects",
+    volume: "Portfolio — Vol. 01",
+  },
   nav: [
     { label: "Work", href: "#work" },
     { label: "About", href: "#about" },

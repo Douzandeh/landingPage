@@ -23,3 +23,8 @@ export const EASE = {
   swift: "power2.inOut",
   spring: "back.out(1.6)",
 } as const;
+
+/** Convert a token duration (ms) to GSAP's seconds. */
+export function toSeconds(ms: number) {
+  return ms / 1000;
+}
