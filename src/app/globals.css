@@ -126,6 +126,8 @@
   html {
     background-color: var(--canvas);
     color: var(--ink);
+    /* Keeps anchor targets (native and Lenis) clear of the sticky header. */
+    scroll-padding-top: var(--spacing-header, 4.5rem);
   }
 
   body {
