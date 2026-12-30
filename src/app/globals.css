@@ -22,6 +22,11 @@
   --on-accent: #1a1206;
   --grain-opacity: 0.08;
 
+  /* Hero poster / WebGL fallback orb */
+  --poster-highlight: #f4efe2;
+  --poster-mid: #2b2b35;
+  --poster-deep: #08080b;
+
   --duration-instant: 120ms;
   --duration-micro: 240ms;
   --duration-ui: 420ms;
@@ -50,6 +55,10 @@
   --accent-strong: #843a05;
   --on-accent: #fff8ee;
   --grain-opacity: 0.06;
+
+  --poster-highlight: #ffffff;
+  --poster-mid: #ddd5c4;
+  --poster-deep: #9c927f;
 }
 
 /* -------------------------------------------------------------------------- */
