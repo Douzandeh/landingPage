@@ -1,26 +1,145 @@
 @import "tailwindcss";
 
+/* Theme variant follows the html[data-theme] attribute (dark is the default). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* -------------------------------------------------------------------------- */
+/* Theme: Dark (default) — "After Hours"                                      */
+/* -------------------------------------------------------------------------- */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  --canvas: #0a0a0c;
+  --surface: #121216;
+  --surface-raised: #1b1b21;
+  --ink: #f2eee3;
+  --ink-muted: #a39e93;
+  --ink-faint: #8a857b;
+  --line: rgba(242, 238, 227, 0.14);
+  --accent: #ffb25c;
+  --accent-strong: #ffc88a;
+  --on-accent: #1a1206;
+  --grain-opacity: 0.08;
+
+  --duration-instant: 120ms;
+  --duration-micro: 240ms;
+  --duration-ui: 420ms;
+  --duration-reveal: 900ms;
+  --duration-cinematic: 1400ms;
+  --stagger-tight: 60ms;
+  --stagger-base: 90ms;
+  --stagger-loose: 140ms;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Theme: Light — "Daylight Studio"                                           */
+/* -------------------------------------------------------------------------- */
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f1ede4;
+  --surface: #e7e2d6;
+  --surface-raised: #faf8f2;
+  --ink: #171613;
+  --ink-muted: #5e594f;
+  --ink-faint: #6e685f;
+  --line: rgba(23, 22, 19, 0.14);
+  --accent: #a64b08;
+  --accent-strong: #843a05;
+  --on-accent: #fff8ee;
+  --grain-opacity: 0.06;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tailwind theme — utilities backed by the variables above                   */
+/* -------------------------------------------------------------------------- */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* Type scale */
+  --text-display-xl: clamp(3.5rem, 12.5vw, 12rem);
+  --text-display-xl--line-height: 0.86;
+  --text-display-xl--letter-spacing: -0.045em;
+  --text-display-xl--font-weight: 600;
+
+  --text-display-lg: clamp(2.75rem, 7vw, 6.5rem);
+  --text-display-lg--line-height: 0.9;
+  --text-display-lg--letter-spacing: -0.035em;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-md: clamp(2rem, 4.2vw, 3.75rem);
+  --text-display-md--line-height: 0.96;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-md--font-weight: 600;
+
+  --text-display-sm: clamp(1.5rem, 2.6vw, 2.25rem);
+  --text-display-sm--line-height: 1.05;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 600;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.14em;
+  --text-label--font-weight: 500;
+
+  /* Layout */
+  --container-page: 90rem;
+  --container-copy: 42rem;
+  --spacing-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --spacing-section: clamp(6rem, 12vw, 11rem);
+
+  /* Radii */
+  --radius-tag: 0.375rem;
+  --radius-card: 1.25rem;
+  --radius-panel: 2rem;
+
+  /* Easing */
+  --ease-signature: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-swift: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Base                                                                       */
+/* -------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
 }
