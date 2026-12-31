@@ -198,3 +198,144 @@ html[data-preloader="done"] [data-preloader-overlay] {
 ::view-transition-new(root) {
   z-index: 2;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Skills marquee                                                             */
+/* -------------------------------------------------------------------------- */
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track {
+    animation: marquee 42s linear infinite;
+  }
+
+  /* Pause the loop while a visitor reads or tabs through it. */
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Selected Work — pinned horizontal track (desktop, motion allowed)          */
+/* The stacked list is the default layout; JS sets data-pinned="true" only   */
+/* while the desktop + motion-allowed matchMedia context is active.          */
+/* -------------------------------------------------------------------------- */
+
+.work-section[data-pinned="true"] {
+  height: 100svh;
+}
+
+.work-section[data-pinned="true"] .work-panel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: var(--spacing-header) 0 0;
+  overflow: hidden;
+}
+
+.work-section[data-pinned="true"] .work-head {
+  flex: none;
+  padding-block: clamp(1rem, 2.5vh, 1.75rem) 0;
+}
+
+.work-section[data-pinned="true"] .work-viewport {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  overflow: hidden;
+  max-width: none;
+  margin-top: 0;
+  padding-inline: 0;
+}
+
+.work-section[data-pinned="true"] .work-track {
+  display: flex;
+  width: max-content;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: clamp(1.5rem, 2.5vw, 2.5rem);
+  padding: 0 var(--spacing-gutter);
+  will-change: transform;
+}
+
+.work-section[data-pinned="true"] .work-card {
+  width: clamp(20rem, 40vw, 34rem);
+  max-width: none;
+  flex: none;
+  perspective: 1200px;
+}
+
+.work-section[data-pinned="true"] .work-media {
+  aspect-ratio: auto;
+  height: clamp(11rem, 38svh, 26rem);
+}
+
+.work-section[data-pinned="true"] .work-counter {
+  display: inline-flex;
+}
+
+.work-section[data-pinned="true"] .work-progress {
+  display: block;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Process — pinned scroll story (desktop, motion allowed)                    */
+/* -------------------------------------------------------------------------- */
+
+.process-section[data-pinned="true"] {
+  height: 100svh;
+}
+
+.process-section[data-pinned="true"] .process-panel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: var(--spacing-header) 0 clamp(1rem, 2.5vh, 1.75rem);
+  overflow: hidden;
+}
+
+.process-section[data-pinned="true"] .process-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  margin-top: 0;
+  padding-top: clamp(1rem, 2.5vh, 1.75rem);
+}
+
+.process-section[data-pinned="true"] .process-list {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+
+.process-section[data-pinned="true"] .process-step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-top-width: 0;
+  padding-top: 0;
+  opacity: 0;
+}
+
+.process-section[data-pinned="true"] .process-rail {
+  display: flex;
+  margin-top: clamp(1rem, 2.5vh, 1.75rem);
+}
+
+.process-marker.is-active {
+  color: var(--accent);
+}
