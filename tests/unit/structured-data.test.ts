@@ -50,21 +50,21 @@ describe("getProfilePageJsonLd", () => {
     expect(byType.WebSite["@id"]).toBe(`${base}/#website`);
   });
 
-  it("describes the person with role, contact, location, socials and skills", () => {
+  it("describes the studio with role, location and skills, without dead contact links", () => {
     const { byType } = nodes();
     const person = byType.Person;
 
     expect(person["@id"]).toBe(`${siteConfig.url}/#person`);
     expect(person.name).toBe(siteConfig.name);
     expect(person.jobTitle).toBe(siteConfig.role);
-    expect(person.email).toBe(siteConfig.email);
     expect(person.url).toBe(`${siteConfig.url}/`);
     expect(person.image).toBe(`${siteConfig.url}/og-image.jpg`);
     expect(person.address).toEqual({
       "@type": "PostalAddress",
       addressLocality: siteConfig.location,
     });
-    expect(person.sameAs).toEqual(siteConfig.socials.map((s) => s.href));
+    expect(person.email).toBeUndefined();
+    expect(person.sameAs).toBeUndefined();
     expect(person.knowsAbout).toEqual([...skills]);
     expect((person.knowsAbout as string[]).length).toBeGreaterThan(0);
   });
