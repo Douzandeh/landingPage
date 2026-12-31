@@ -1,25 +1,21 @@
 "use client";
 
-import { Environment, Lightformer, MeshDistortMaterial } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-} from "react";
-import {
-  BackSide,
   CanvasTexture,
   Color,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   MathUtils,
   SRGBColorSpace,
+  WebGLRenderer,
   type Group,
   type Mesh,
   type MeshBasicMaterial,
-  type MeshStandardMaterial,
+  type WebGLRendererParameters,
 } from "three";
+import { ChromeMaterial } from "@/components/webgl/chrome-material";
 import { gsap } from "@/lib/gsap";
 import { DURATION, EASE, toSeconds } from "@/lib/motion";
 import type { Theme } from "@/lib/theme";
@@ -36,17 +32,16 @@ type HeroPalette = {
   deep: string;
 };
 
+type LightingPreset = {
+  key: number;
+  accent: number;
+  rim: number;
+  contrast: number;
+  envIntensity: number;
+};
+
 /** Lighting levels per theme (light needs a darker band for chrome edges). */
-const LIGHTING: Record<
-  Theme,
-  {
-    key: number;
-    accent: number;
-    rim: number;
-    contrast: number;
-    envIntensity: number;
-  }
-> = {
+const LIGHTING: Record<Theme, LightingPreset> = {
   dark: { key: 5, accent: 2.5, rim: 3.5, contrast: 0.4, envIntensity: 1.15 },
   light: { key: 5, accent: 1.6, rim: 2.5, contrast: 2, envIntensity: 1.1 },
 };
@@ -80,58 +75,148 @@ function withAlpha(color: string, alpha: number) {
 }
 
 /**
- * Equirectangular studio gradient for the environment map: bright "ceiling",
- * theme mid-tone horizon, deep "floor", and a soft accent pool lower-right.
- * Gives broad liquid-chrome gradients that flat light panels cannot.
+ * Equirectangular studio map sampled directly by ChromeMaterial (no PMREM
+ * bake, no network HDR): bright "ceiling", mid-tone horizon, deep "floor", a
+ * warm accent pool lower-front, a key highlight upper-left, and a rim glow
+ * behind the object. Painting the light panels into the map keeps the hero
+ * chunk small and avoids a heavy environment prefilter at first paint.
  */
-function createStudioTexture(theme: Theme, palette: HeroPalette): CanvasTexture {
+function createStudioTexture(
+  theme: Theme,
+  palette: HeroPalette,
+  lighting: LightingPreset,
+): CanvasTexture {
   const dark = theme === "dark";
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Base studio gradient: ceiling → horizon → floor.
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, palette.highlight);
     sky.addColorStop(0.42, palette.mid);
     sky.addColorStop(1, palette.deep);
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, w, h);
 
-    // Warm accent pool on the front-right/lower side (u≈0.34 faces the camera).
-    const cx = canvas.width * 0.34;
-    const cy = canvas.height * 0.66;
-    const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, canvas.width * 0.4);
-    glow.addColorStop(0, withAlpha(palette.accent, dark ? 0.95 : 0.8));
-    glow.addColorStop(0.45, withAlpha(palette.accent, dark ? 0.5 : 0.4));
-    glow.addColorStop(1, withAlpha(palette.accent, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const paintBlob = (
+      cx: number,
+      cy: number,
+      rx: number,
+      ry: number,
+      color: string,
+      alpha: number,
+    ) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx, ry);
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gradient.addColorStop(0, withAlpha(color, alpha));
+      gradient.addColorStop(0.5, withAlpha(color, alpha * 0.55));
+      gradient.addColorStop(1, withAlpha(color, 0));
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // Warm accent pool lower-front (u≈0.34 faces the camera).
+    ctx.globalCompositeOperation = "lighter";
+    paintBlob(
+      w * 0.34,
+      h * 0.66,
+      w * 0.34,
+      h * 0.34,
+      palette.accent,
+      dark ? 0.95 : 0.8,
+    );
+
+    // Bright key highlight upper-left-front (around u≈0.39, v≈0.30).
+    paintBlob(
+      w * 0.39,
+      h * 0.3,
+      w * 0.1,
+      h * 0.14,
+      palette.highlight,
+      Math.min(0.95, (lighting.key / 5) * 0.95),
+    );
+
+    // Rim light from behind (u≈0 / 1 wraps around the seam).
+    const rimAlpha = Math.min(0.85, (lighting.rim / 3.5) * 0.8);
+    paintBlob(0, h * 0.42, w * 0.16, h * 0.22, palette.highlight, rimAlpha);
+    paintBlob(w, h * 0.42, w * 0.16, h * 0.22, palette.highlight, rimAlpha);
+
+    // Dark band carving the lower-left reflection (light needs it for edges).
+    ctx.globalCompositeOperation = "source-over";
+    const contrastAlpha = Math.min(0.75, lighting.contrast * 0.4);
+    if (contrastAlpha > 0.01) {
+      paintBlob(
+        w * 0.33,
+        h * 0.74,
+        w * 0.17,
+        h * 0.09,
+        palette.deep,
+        contrastAlpha,
+      );
+    }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  // Power-of-two canvas: build mipmaps so the shader can sample blurrier LODs
+  // (texture2D bias) for the soft chrome body.
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
   return texture;
 }
 
 type ChromeSceneProps = {
   theme: Theme;
   onReady?: () => void;
+  /** Fired once every material's shader program has finished linking. */
+  onCompiled?: () => void;
 };
 
-function ChromeScene({ theme, onReady }: ChromeSceneProps) {
+function ChromeScene({ theme, onReady, onCompiled }: ChromeSceneProps) {
   const rootRef = useRef<Group>(null);
-  const materialRef = useRef<ComponentRef<typeof MeshDistortMaterial>>(null);
+  const materialRef = useRef<ChromeMaterial>(null);
   const satelliteRef = useRef<Mesh>(null);
   const satelliteMaterialRef = useRef<MeshBasicMaterial>(null);
-  const ringMaterialRef = useRef<MeshStandardMaterial>(null);
+  const ringMaterialRef = useRef<MeshBasicMaterial>(null);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
 
   const palette = useMemo(() => readHeroPalette(theme), [theme]);
   const lighting = LIGHTING[theme];
+  // Paint the studio map once per theme; the chrome shader samples it
+  // directly (sharp + blurred lobes) instead of baking a PMREM environment.
   const studioTexture = useMemo(
-    () => createStudioTexture(theme, palette),
-    [theme, palette],
+    () => createStudioTexture(theme, palette, lighting),
+    [theme, palette, lighting],
   );
   useEffect(() => () => studioTexture.dispose(), [studioTexture]);
+
+  const [material] = useState(
+    () =>
+      new ChromeMaterial({
+        color: palette.highlight,
+        envMap: studioTexture,
+        envMapIntensity: lighting.envIntensity,
+        distort: BASE_DISTORT,
+      }),
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  // Theme switch: swap in the freshly painted studio map and intensity.
+  useEffect(() => {
+    material.setEnvironment(studioTexture, lighting.envIntensity);
+  }, [material, studioTexture, lighting]);
   // Light-theme chrome reads better with a muted-metal ring; dark theme keeps
   // the bright silver ring.
   const ringColor = theme === "dark" ? palette.highlight : palette.deep;
@@ -157,8 +242,31 @@ function ChromeScene({ theme, onReady }: ChromeSceneProps) {
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, []);
 
+  // Link every shader program without blocking the main thread. The first real
+  // draw of a program makes Three query its uniforms, which forces the GPU
+  // process to finish linking synchronously (hundreds of ms on a cold cache).
+  // `compileAsync` polls KHR_parallel_shader_compile instead, and the Canvas
+  // only starts rendering once the programs are ready (see `frameloop`).
+  useEffect(() => {
+    let cancelled = false;
+    let finished = false;
+    const finish = () => {
+      if (cancelled || finished) return;
+      finished = true;
+      onCompiled?.();
+    };
+    gl.compileAsync(scene, camera).then(finish, finish);
+    // Safety net: if compilation can never be confirmed, render anyway.
+    const timer = window.setTimeout(finish, 4000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [gl, scene, camera, onCompiled]);
+
   // Theme switch: tween the chrome, satellite, and ring colors with GSAP.
-  // <Environment> rebakes on its own because its children change per palette.
+  // The studio map is repainted per palette above; React only applies the
+  // initial material colors (state below) and GSAP owns every later change.
   useEffect(() => {
     const duration = toSeconds(DURATION.cinematic);
     const targets: Array<[Color | undefined, string]> = [
@@ -203,6 +311,8 @@ function ChromeScene({ theme, onReady }: ChromeSceneProps) {
 
     const dt = Math.min(delta, 0.1);
     const t = state.clock.elapsedTime;
+    // Drive the liquid-chrome noise (formerly handled by Drei's material).
+    material.time = t * 1.1;
     // Frame-rate independent smoothing.
     const ease = 1 - Math.exp(-dt * 3.2);
 
@@ -252,98 +362,55 @@ function ChromeScene({ theme, onReady }: ChromeSceneProps) {
   });
 
   return (
-    <>
-      {/* Procedural studio lighting: no network HDRs. Rebaked per theme. */}
-      <Environment frames={1} resolution={256}>
-        {/* wrap-around gradient sky/floor carrying the broad chrome body */}
-        <mesh scale={60}>
-          <sphereGeometry args={[1, 64, 48]} />
+    <group ref={rootRef}>
+      <mesh>
+        <icosahedronGeometry args={[BLOB_RADIUS, BLOB_DETAIL]} />
+        <primitive
+          ref={materialRef}
+          object={material}
+          attach="material"
+          color={initialColors.blob}
+          envMapIntensity={lighting.envIntensity}
+          distort={BASE_DISTORT}
+        />
+      </mesh>
+
+      {/* Orbital ring + accent satellite, echoing the static poster. */}
+      <group rotation={[1.2, 0.12, -0.24]}>
+        <mesh>
+          <torusGeometry args={[ORBIT_RADIUS, 0.007, 8, 180]} />
           <meshBasicMaterial
-            map={studioTexture}
-            side={BackSide}
+            ref={ringMaterialRef}
+            color={initialColors.ring}
+            transparent
+            opacity={0.55}
             toneMapped={false}
           />
         </mesh>
-        {/* broad warm accent pooled lower-right */}
-        <Lightformer
-          form="circle"
-          intensity={lighting.accent}
-          color={palette.accent}
-          position={[4.5, -3.5, 5.5]}
-          scale={8}
-          target={[0, 0, 0]}
-        />
-        {/* bright key highlight upper-left */}
-        <Lightformer
-          form="rect"
-          intensity={lighting.key}
-          color={palette.highlight}
-          position={[-4, 4.5, 5]}
-          scale={[5, 3.5, 1]}
-          target={[0, 0, 0]}
-        />
-        {/* rim light from behind for the silhouette */}
-        <Lightformer
-          form="ring"
-          intensity={lighting.rim}
-          color={palette.highlight}
-          position={[0, 1.5, -7]}
-          scale={11}
-          target={[0, 0, 0]}
-        />
-        {/* dark band that gives the chrome its definition */}
-        <Lightformer
-          form="rect"
-          intensity={lighting.contrast}
-          color={palette.deep}
-          position={[-4.5, -3.2, 5]}
-          scale={[6, 2.4, 1]}
-          target={[0, 0, 0]}
-        />
-      </Environment>
-
-      <group ref={rootRef}>
-        <mesh>
-          <icosahedronGeometry args={[BLOB_RADIUS, BLOB_DETAIL]} />
-          <MeshDistortMaterial
-            ref={materialRef}
-            color={initialColors.blob}
-            metalness={1}
-            roughness={0.12}
-            clearcoat={0.7}
-            clearcoatRoughness={0.12}
-            envMapIntensity={lighting.envIntensity}
-            distort={BASE_DISTORT}
-            speed={1.1}
+        <mesh ref={satelliteRef} position={[ORBIT_RADIUS, 0, 0]}>
+          <sphereGeometry args={[0.05, 16, 16]} />
+          <meshBasicMaterial
+            ref={satelliteMaterialRef}
+            color={initialColors.accent}
+            toneMapped={false}
           />
         </mesh>
-
-        {/* Orbital ring + accent satellite, echoing the static poster. */}
-        <group rotation={[1.2, 0.12, -0.24]}>
-          <mesh>
-            <torusGeometry args={[ORBIT_RADIUS, 0.007, 8, 180]} />
-            <meshStandardMaterial
-              ref={ringMaterialRef}
-              color={initialColors.ring}
-              metalness={0.85}
-              roughness={0.35}
-              envMapIntensity={1}
-              transparent
-              opacity={0.55}
-            />
-          </mesh>
-          <mesh ref={satelliteRef} position={[ORBIT_RADIUS, 0, 0]}>
-            <sphereGeometry args={[0.05, 16, 16]} />
-            <meshBasicMaterial
-              ref={satelliteMaterialRef}
-              color={initialColors.accent}
-              toneMapped={false}
-            />
-          </mesh>
-        </group>
       </group>
-    </>
+    </group>
   );
+}
+
+/**
+ * Renderer factory passed to R3F's <Canvas gl={...}>. By default Three links
+ * every shader program synchronously to read its info log (debug.checkShaderErrors),
+ * which blocks the main thread for hundreds of milliseconds on a cold GPU
+ * cache. Production builds skip that check; real failures still fall back to
+ * the poster through the error boundary and the context-loss listener.
+ */
+function createRenderer(defaults: WebGLRendererParameters) {
+  const renderer = new WebGLRenderer(defaults);
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  return renderer;
 }
 
 export type HeroSceneProps = {
@@ -357,7 +424,7 @@ export type HeroSceneProps = {
 };
 
 /**
- * Heavy, lazily imported hero scene (Three/R3F/Drei live only in this chunk).
+ * Heavy, lazily imported hero scene (Three + R3F live only in this chunk).
  * Transparent canvas over the hero backdrop; pointer/scroll/theme aware.
  */
 export function HeroScene({ theme, active, onReady, onFailure }: HeroSceneProps) {
@@ -373,12 +440,18 @@ export function HeroScene({ theme, active, onReady, onFailure }: HeroSceneProps)
     };
   }, []);
 
+  // The first frame is held back until ChromeScene reports that all shader
+  // programs are linked (async compile), so mounting the scene never stalls
+  // the main thread on a synchronous shader link.
+  const [canRender, setCanRender] = useState(false);
+  const handleCompiled = useCallback(() => setCanRender(true), []);
+
   return (
     <Canvas
-      frameloop={active ? "always" : "never"}
+      frameloop={active && canRender ? "always" : "never"}
       dpr={[1, 1.75]}
       camera={{ position: [0, 0, 7.5], fov: 35, near: 0.1, far: 40 }}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      gl={createRenderer}
       onCreated={({ gl }) => {
         // R3F does not listen for context loss; fall back to the poster once.
         gl.domElement.addEventListener(
@@ -393,7 +466,11 @@ export function HeroScene({ theme, active, onReady, onFailure }: HeroSceneProps)
         );
       }}
     >
-      <ChromeScene theme={theme} onReady={onReady} />
+      <ChromeScene
+        theme={theme}
+        onReady={onReady}
+        onCompiled={handleCompiled}
+      />
     </Canvas>
   );
 }
