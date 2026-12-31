@@ -36,7 +36,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       aria-label="Dark mode"
       aria-pressed={isDark}
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-colors duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-[color,border-color,scale] duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent motion-safe:active:scale-95 active:duration-[var(--duration-instant)]",
         className,
       )}
     >

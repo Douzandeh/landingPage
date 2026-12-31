@@ -89,7 +89,7 @@ export function MobileMenu() {
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-haspopup="dialog"
-        className="inline-flex h-11 items-center gap-3 rounded-full border border-line px-4 font-mono text-label uppercase text-ink transition-colors duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent"
+        className="inline-flex h-11 items-center gap-3 rounded-full border border-line px-4 font-mono text-label uppercase text-ink transition-[color,border-color,scale] duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent motion-safe:active:scale-[0.97] active:duration-[var(--duration-instant)]"
       >
         Menu
         <span aria-hidden="true" className="flex w-4 flex-col items-end gap-1">
@@ -122,7 +122,7 @@ export function MobileMenu() {
                 ref={closeRef}
                 type="button"
                 onClick={close}
-                className="inline-flex h-11 items-center gap-3 rounded-full border border-line px-4 font-mono text-label uppercase text-ink transition-colors duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent"
+                className="inline-flex h-11 items-center gap-3 rounded-full border border-line px-4 font-mono text-label uppercase text-ink transition-[color,border-color,scale] duration-[var(--duration-micro)] ease-signature hover:border-accent hover:text-accent motion-safe:active:scale-[0.97] active:duration-[var(--duration-instant)]"
               >
                 Close
                 <span aria-hidden="true" className="relative block size-4">
@@ -151,7 +151,7 @@ export function MobileMenu() {
                     <a
                       href={item.href}
                       onClick={close}
-                      className="group flex items-baseline gap-4 py-2 font-display text-display-md text-ink transition-colors duration-[var(--duration-micro)] hover:text-accent"
+                      className="group flex items-baseline gap-4 py-2 font-display text-display-md text-ink transition-[color,translate] duration-[var(--duration-micro)] ease-signature hover:text-accent motion-safe:hover:translate-x-1.5"
                     >
                       <span className="font-mono text-label text-ink-faint transition-colors group-hover:text-accent">
                         {String(index + 1).padStart(2, "0")}

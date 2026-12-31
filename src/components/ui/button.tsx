@@ -20,7 +20,7 @@ type ButtonAsAnchorProps = ButtonOwnProps &
 export type ButtonProps = ButtonAsButtonProps | ButtonAsAnchorProps;
 
 const base =
-  "group inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-sans font-semibold transition duration-[var(--duration-micro)] ease-signature active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "group inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-sans font-semibold transition duration-[var(--duration-micro)] ease-signature motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97] active:duration-[var(--duration-instant)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-strong",
