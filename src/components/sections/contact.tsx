@@ -1,13 +1,11 @@
 import { Reveal } from "@/components/scroll/reveal";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { Magnetic } from "@/components/ui/magnetic";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { siteConfig } from "@/lib/site";
 
 /**
- * 05 — Contact CTA: large masked headline, magnetic mailto CTA, and social
- * links.
+ * 05 — Contact CTA: large masked headline, display-only email pill, and
+ * display-only social names (the demo persona has no live inbox or profiles).
  */
 export function Contact() {
   return (
@@ -37,17 +35,9 @@ export function Contact() {
 
         <div className="mt-10 grid gap-10 md:mt-12 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
-            <Magnetic strength={0.32}>
-              <Button href={`mailto:${siteConfig.email}`} size="lg">
-                {siteConfig.email}
-                <span
-                  aria-hidden="true"
-                  className="transition-transform duration-[var(--duration-micro)] ease-signature group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                >
-                  ↗
-                </span>
-              </Button>
-            </Magnetic>
+            <p className="inline-flex h-14 select-none items-center justify-center rounded-full bg-accent px-7 font-sans text-base font-semibold text-on-accent">
+              {siteConfig.email}
+            </p>
           </Reveal>
 
           <Reveal delay={120} className="lg:col-span-5 lg:justify-self-end">
@@ -55,25 +45,12 @@ export function Contact() {
               Elsewhere
             </p>
             <ul
-              aria-label="Social links"
+              aria-label="Elsewhere"
               className="mt-4 flex flex-wrap gap-x-6 gap-y-2"
             >
               {siteConfig.socials.map((social) => (
-                <li key={social.label}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors duration-[var(--duration-micro)] ease-signature hover:text-accent"
-                  >
-                    {social.label}
-                    <span
-                      aria-hidden="true"
-                      className="text-xs transition-transform duration-[var(--duration-micro)] ease-signature group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    >
-                      ↗
-                    </span>
-                  </a>
+                <li key={social} className="text-sm text-ink-muted">
+                  {social}
                 </li>
               ))}
             </ul>

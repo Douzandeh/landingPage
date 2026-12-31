@@ -165,12 +165,9 @@ export function MobileMenu() {
 
             <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-gutter py-6">
               <ThemeToggle />
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="font-mono text-label uppercase text-ink-muted transition-colors hover:text-accent"
-              >
+              <span className="font-mono text-label uppercase text-ink-muted">
                 {siteConfig.email}
-              </a>
+              </span>
             </div>
           </motion.div>
         ) : null}

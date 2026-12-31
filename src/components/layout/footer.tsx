@@ -36,29 +36,16 @@ export function Footer() {
             </ul>
           </nav>
 
-          <nav aria-label="Social links">
+          <div>
             <p className="font-mono text-label uppercase text-ink-faint">Elsewhere</p>
-            <ul className="mt-4 space-y-2.5">
+            <ul aria-label="Elsewhere" className="mt-4 space-y-2.5">
               {siteConfig.socials.map((social) => (
-                <li key={social.label}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`group inline-flex items-center gap-1.5 ${linkClass}`}
-                  >
-                    {social.label}
-                    <span
-                      aria-hidden="true"
-                      className="text-xs transition-transform duration-[var(--duration-micro)] ease-signature group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    >
-                      ↗
-                    </span>
-                  </a>
+                <li key={social} className="text-sm text-ink-muted">
+                  {social}
                 </li>
               ))}
             </ul>
-          </nav>
+          </div>
         </Reveal>
 
         <Reveal
@@ -67,9 +54,15 @@ export function Footer() {
           start="top bottom"
           className="mt-12 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
         >
-          <p className="font-mono text-label uppercase text-ink-faint">
-            © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="font-mono text-label text-ink-faint">
+              {siteConfig.copyright}
+            </p>
+            <p className="font-mono text-label text-ink-faint">
+              Built by{" "}
+              <span className="text-ink-muted">{siteConfig.credit}</span>
+            </p>
+          </div>
           <a
             href="#top"
             className="group inline-flex items-center gap-2 font-mono text-label uppercase text-ink-muted transition-colors duration-[var(--duration-micro)] ease-signature hover:text-accent"

@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { GrainOverlay } from "@/components/layout/grain-overlay";
 import { Header } from "@/components/layout/header";
+import { MobileFullscreen } from "@/components/layout/mobile-fullscreen";
 import { Preloader } from "@/components/layout/preloader";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
 import { CursorFollower } from "@/components/ui/cursor-follower";
@@ -72,6 +73,14 @@ export const metadata: Metadata = {
     images: [ogImage.url],
   },
   robots: { index: true, follow: true },
+  appleWebApp: {
+    capable: true,
+    title: siteConfig.name,
+    statusBarStyle: "black",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -88,6 +97,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${bricolage.variable} ${manrope.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        {/* Legacy iOS standalone hint (modern iOS reads the PWA manifest). */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* Applies a stored theme before first paint (no FOUC); dark is the default. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Shows/locks the preloader (or skips it) before first paint. */}
@@ -115,6 +126,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <GrainOverlay />
           <CursorFollower />
           <Preloader />
+          <MobileFullscreen />
         </SmoothScroll>
       </body>
     </html>

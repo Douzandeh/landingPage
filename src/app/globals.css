@@ -371,12 +371,6 @@ html[data-custom-cursor="true"] [data-cursor] {
   cursor: none;
 }
 
-/* The follower replaces the Work label chip while the mouse is over a card;
-   keyboard focus still reveals the chip (group-focus-within). */
-html[data-custom-cursor="true"] .work-card:hover .work-label {
-  opacity: 0;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Hero poster art (static fallback / pre-WebGL visual)                       */
 /* Pre-rendered from the original CSS orb so first paint stays a single       */

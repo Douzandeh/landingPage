@@ -118,8 +118,8 @@ export function SelectedWork() {
         const cleanups: (() => void)[] = [];
         cards.forEach((card) => {
           const media = card.querySelector<HTMLElement>("[data-work-media]");
-          const link = card.querySelector<HTMLElement>("[data-work-link]");
-          if (!media || !link) return;
+          if (!media) return;
+          const surface = card.querySelector<HTMLElement>("article") ?? card;
 
           const rotateX = gsap.quickTo(media, "rotationX", {
             duration: 0.6,
@@ -141,11 +141,11 @@ export function SelectedWork() {
             rotateX(0);
             rotateY(0);
           };
-          link.addEventListener("pointermove", onMove);
-          link.addEventListener("pointerleave", onLeave);
+          surface.addEventListener("pointermove", onMove);
+          surface.addEventListener("pointerleave", onLeave);
           cleanups.push(() => {
-            link.removeEventListener("pointermove", onMove);
-            link.removeEventListener("pointerleave", onLeave);
+            surface.removeEventListener("pointermove", onMove);
+            surface.removeEventListener("pointerleave", onLeave);
           });
         });
 
@@ -310,35 +310,20 @@ export function SelectedWork() {
                         sizes="(min-width: 1024px) 50vw, 100vw"
                         placeholder="blur"
                         blurDataURL={project.image.blurDataURL}
-                        className="object-cover transition-transform duration-[var(--duration-cinematic)] ease-signature group-hover/card:scale-[1.05]"
+                        className="object-cover"
                       />
                     </div>
-                    <span
-                      aria-hidden="true"
-                      className="work-label pointer-events-none absolute bottom-4 left-4 inline-flex translate-y-2 items-center gap-2 rounded-full border border-white/15 bg-[#0a0a0c]/80 px-4 py-2 font-mono text-label uppercase text-[#f2eee3] opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-[var(--duration-ui)] ease-signature group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100"
-                    >
-                      View project
-                      <span className="text-[#ffb25c]">↗</span>
-                    </span>
                   </div>
 
                   <div data-work-meta className="mt-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="font-mono text-label uppercase text-ink-faint">
-                          <span className="text-accent">{pad(index + 1)}</span>{" "}
-                          — {project.year}
-                        </p>
-                        <h3 className="mt-2 font-display text-display-sm text-ink transition-colors duration-[var(--duration-micro)] ease-signature group-hover/card:text-accent">
-                          {project.title}
-                        </h3>
-                      </div>
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-muted transition duration-[var(--duration-ui)] ease-signature group-hover/card:border-accent group-hover/card:bg-accent group-hover/card:text-on-accent motion-safe:group-hover/card:scale-110"
-                      >
-                        ↗
-                      </span>
+                    <div>
+                      <p className="font-mono text-label uppercase text-ink-faint">
+                        <span className="text-accent">{pad(index + 1)}</span>{" "}
+                        — {project.year}
+                      </p>
+                      <h3 className="mt-2 font-display text-display-sm text-ink">
+                        {project.title}
+                      </h3>
                     </div>
                     <ul
                       aria-label="Disciplines"
@@ -354,16 +339,6 @@ export function SelectedWork() {
                       {project.description}
                     </p>
                   </div>
-
-                  <a
-                    data-work-link
-                    data-cursor="View"
-                    href={project.link}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    aria-label={`View ${project.title} project (opens in a new tab)`}
-                    className="absolute inset-0 z-10 rounded-card"
-                  />
                 </article>
               </li>
             ))}

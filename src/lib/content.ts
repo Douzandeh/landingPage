@@ -18,7 +18,6 @@ export type Project = {
     height: number;
     blurDataURL: string;
   };
-  link: string;
 };
 
 export type Stat = {
@@ -56,7 +55,6 @@ export const projects: readonly Project[] = [
       height: 1200,
       blurDataURL: imageBlur["work-01"],
     },
-    link: "https://adrianvale.studio/work/aurelia",
   },
   {
     slug: "atlas-of-silence",
@@ -72,7 +70,6 @@ export const projects: readonly Project[] = [
       height: 1200,
       blurDataURL: imageBlur["work-02"],
     },
-    link: "https://adrianvale.studio/work/atlas-of-silence",
   },
   {
     slug: "monolith",
@@ -88,7 +85,6 @@ export const projects: readonly Project[] = [
       height: 1200,
       blurDataURL: imageBlur["work-03"],
     },
-    link: "https://adrianvale.studio/work/monolith",
   },
   {
     slug: "signal-noise",
@@ -104,13 +100,12 @@ export const projects: readonly Project[] = [
       height: 1200,
       blurDataURL: imageBlur["work-04"],
     },
-    link: "https://adrianvale.studio/work/signal-noise",
   },
 ];
 
 export const about = {
   bio: [
-    "I'm Adrian — a designer and creative developer working at the intersection of art direction and front-end engineering. I help studios and ambitious brands turn ideas into digital experiences with a point of view: considered typography, deliberate motion, and performance that never gets in the way.",
+    "We're After Hours — a designer and creative developer working at the intersection of art direction and front-end engineering. We help studios and ambitious brands turn ideas into digital experiences with a point of view: considered typography, deliberate motion, and performance that never gets in the way.",
     "Every project starts as a story and ends as a system. Whether it's a launch site, an identity, or a real-time installation, I stay hands-on from the first sketch to the last easing curve — so the thing that ships is the thing we imagined.",
   ],
   visual: {
@@ -175,7 +170,7 @@ export const processSteps: readonly ProcessStep[] = [
 export const testimonials: readonly Testimonial[] = [
   {
     quote:
-      "Adrian doesn't decorate a page — he directs it. The launch felt like a title sequence, and our demo requests doubled in the first month.",
+      "After Hours doesn't decorate a page — it directs it. The launch felt like a title sequence, and our demo requests doubled in the first month.",
     name: "Maya Lindqvist",
     role: "Creative Director, Halden Studio",
     initials: "ML",

@@ -1,10 +1,10 @@
-# Adrian Vale — Cinematic Portfolio
+# After Hours — Cinematic Portfolio
 
-A production-grade, single-page portfolio for a fictional designer & creative developer. It is built as a showcase piece: a dark-first cinematic art direction, a preloader that gates real readiness, a liquid-chrome WebGL hero, scroll-driven pinned sections, and a dark/light theme switch with a circular reveal — all keyboard-accessible and fully reduced-motion aware.
+A production-grade, single-page portfolio for a fictional design studio (**After Hours**). It is built as a showcase piece: a dark-first cinematic art direction, a preloader that gates real readiness, a liquid-chrome WebGL hero, scroll-driven pinned sections, a dark/light theme switch with a feathered circular wave, and an installable PWA with mobile fullscreen — all keyboard-accessible and fully reduced-motion aware.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · GSAP (ScrollTrigger) · Lenis · Motion · Three.js via `@react-three/fiber` · Vitest · Playwright.
 
-> **Showcase content:** The persona, projects, testimonials, and all image assets are fictional and generated in-house. There is no backend, CMS, auth, or contact form — the site is fully static/prerendered and can be swapped with real content by editing typed data files. See [Customizing content](#customizing-content).
+> **Showcase content:** The studio, projects, testimonials, and all image assets are fictional and generated in-house. There is no backend, CMS, auth, or contact form — the site is fully static/prerendered and can be swapped with real content by editing typed data files. Demo-only content (project cards, social names, and the email address) is intentionally **display-only** and not linked to dead destinations. Site design and development by **Hossein Douzandeh**. See [Customizing content](#customizing-content).
 
 ---
 
@@ -45,12 +45,12 @@ The page is one continuous story about a studio seen two ways: **After Hours** (
 | Layer | What the visitor sees |
 | --- | --- |
 | **Preloader** | Full-screen opening title with a real progress counter. It waits for fonts, above-the-fold images, and the WebGL scene, then lifts as one continuous transition into the hero intro. Shown once per browser session and skipped entirely under reduced motion. |
-| **Hero** | Oversized name, tagline, CTAs, availability badge, scroll cue, and the liquid-chrome visual: a pre-rendered poster on first paint that upgrades to a live WebGL scene when the device can afford it. |
-| **Selected Work** | Four projects. On desktop it pins and scrubs horizontally with a progress rail and 01/04 counter; on mobile and reduced motion it becomes a stacked list. |
+| **Hero** | Oversized studio wordmark, tagline, CTAs, availability badge, scroll cue, and the liquid-chrome visual: a pre-rendered poster on first paint that upgrades to a live WebGL scene when the device can afford it. |
+| **Selected Work** | Four display-only project cards. On desktop the section pins and scrubs horizontally with a progress rail and 01/04 counter; on mobile and reduced motion it becomes a stacked list. |
 | **About + Skills** | Bio, studio visual with scroll parallax, three count-up stats, and an infinite skills marquee that pauses on hover/focus. |
 | **Process** | A pinned four-step scroll story (Discover → Design → Build → Polish) on desktop, stacked steps elsewhere. |
 | **Testimonials** | Three lightweight quote cards with staggered reveals; easy to remove or replace. |
-| **Contact + Footer** | Magnetic `mailto:` CTA, social links, site index, back-to-top. |
+| **Contact + Footer** | Display-only email and social names, site index, copyright and author credit, back-to-top. |
 
 The implementation is designed around a few hard constraints:
 
@@ -432,12 +432,12 @@ CSS easings: `--ease-signature: cubic-bezier(0.16, 1, 0.3, 1)`, `--ease-swift: c
 
 Accessibility is treated as part of the rendering architecture, not a checklist applied at the end.
 
-- **Semantics & landmarks:** `<header>`, labelled `<nav>` regions, `<main id="main" tabIndex={-1}>`, `<section aria-labelledby="…">` with matching heading IDs, `<footer>`, and one `<h1>` in the hero. Projects use `<article>`/`<ul>` with an accessible name on the overlay link; testimonials use `<figure>`/`<blockquote>`/`<figcaption>`.
+- **Semantics & landmarks:** `<header>`, labelled `<nav>` regions, `<main id="main" tabIndex={-1}>`, `<section aria-labelledby="…">` with matching heading IDs, `<footer>`, and one `<h1>` in the hero. Projects use `<article>`/`<ul>` and are intentionally display-only (no dead links); testimonials use `<figure>`/`<blockquote>`/`<figcaption>`.
 - **Skip link:** first focusable element; becomes visible on focus (`focus:not-sr-only`) and jumps to `<main>`, which is focusable with `tabIndex={-1}` and `outline-none` to avoid a redundant focus ring.
 - **Focus visibility:** global `:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }`. Focus styling is never removed without an equivalent replacement.
-- **Keyboard operation:** native `<button>` and `<a>` elements throughout; the Work card uses a full-card overlay anchor with an explicit `aria-label` including “(opens in a new tab)”.
+- **Keyboard operation:** native `<button>` and in-page `<a>` elements throughout (skip link, nav, section CTAs, back-to-top, theme toggle, mobile menu, theme transitions). Demo-only project cards, social names, and the email address are plain text, so keyboard users never land on controls that do nothing.
 - **Mobile menu (`MobileMenu`):** `role="dialog"`, `aria-modal="true"`, labelled; opens with focus on Close; traps Tab/Shift+Tab within focusable elements; closes on Escape, on link selection, or when the viewport reaches `48rem`; locks body scroll (`overflow: hidden`); restores focus to the previously focused element (or the trigger); the panel carries `data-lenis-prevent`; enter/exit via Motion respects `useReducedMotion`.
-- **Pinned Work + keyboard:** focusing an off-screen card scrolls the pinned scene to center that card (via Lenis, or native `scrollTo` when Lenis is absent), so the desktop horizontal layout does not hide focusable links outside the clipped viewport.
+- **Pinned Work + keyboard:** focusing a card scrolls the pinned scene to center it (via Lenis, or native `scrollTo` when Lenis is absent), so the desktop horizontal layout never hides focused content outside the clipped viewport.
 - **Theme toggle:** real button with `aria-pressed`, keyboard activation uses the button center as the reveal origin, and the icon is `aria-hidden`.
 - **Decorative content:** hero visual/poster, grain overlay, cursor follower, marquee duplicate copy, decorative numerals/arrows are `aria-hidden` where they do not add information. The marquee is exposed as a labelled group with one non-duplicated list.
 - **Contrast:** light-theme `--ink-faint` and `--accent` were darkened specifically so small text clears 4.5:1 on both `--canvas` and `--surface` (including accent-tinted chips); `on-accent` contrast stays above 6:1. State is never communicated by color alone.
@@ -476,11 +476,12 @@ The performance work is concentrated on the critical path — first paint, the p
 
 ### SEO & metadata
 
-- **Root metadata (`src/app/layout.tsx`)** is generated from `siteConfig`: title template, description, application name, authors/creator, keywords, canonical `/`, robots `index, follow`, Open Graph (`website`, `en_US`, 1200×630 `/og-image.jpg`), and Twitter `summary_large_image`. `viewport` sets `colorScheme: "dark light"` and `themeColor: "#0a0a0c"`.
-- **JSON-LD (`src/lib/structured-data.ts`)** builds a schema.org `@graph` with `ProfilePage`, `WebSite`, and `Person` (name, role, email, image, location, `sameAs` social links, `knowsAbout` skills). `page.tsx` serializes it and replaces `<` with `\u003c` to prevent script breakout.
+- **Root metadata (`src/app/layout.tsx`)** is generated from `siteConfig`: title template, description, application name, authors/creator, keywords, canonical `/`, robots `index, follow`, Open Graph (`website`, `en_US`, 1200×630 `/og-image.jpg`), Twitter `summary_large_image`, Apple web-app metadata, and the touch icon. `viewport` sets `colorScheme: "dark light"` and `themeColor: "#0a0a0c"`.
+- **PWA (`src/app/manifest.ts`, `public/icons/`)**: emits `/manifest.webmanifest` with `display: "standalone"`, `start_url: "/"`, dark `theme_color`/`background_color`, and 192/512/maskable icons, so an installed site opens without the browser URL bar. `MobileFullscreen` (`src/components/layout/mobile-fullscreen.tsx`) additionally requests fullscreen once per mobile session on the first tap, where the browser supports it (Android Chrome); iOS Safari ignores the request and relies on the installed PWA.
+- **JSON-LD (`src/lib/structured-data.ts`)** builds a schema.org `@graph` with `ProfilePage`, `WebSite`, and `Person` (name, role, image, location, `knowsAbout` skills — no dead email/social links). `page.tsx` serializes it and replaces `<` with `\u003c` to prevent script breakout.
 - **Sitemap (`src/app/sitemap.ts`)** emits the single canonical URL (sections are in-page anchors) with `lastModified`, `changeFrequency: "monthly"`, and priority `1`.
 - **Robots (`src/app/robots.ts`)** allows all user agents and points to `${siteConfig.url}/sitemap.xml` with the host set.
-- **Content structure:** one `<h1>`, labelled sections with descriptive headings, descriptive `alt` text for project and About images, and meaningful link text/`aria-label`s for project cards.
+- **Content structure:** one `<h1>`, labelled sections with descriptive headings, descriptive `alt` text for project and About images, and meaningful link text for every in-page anchor.
 - **Domain changes:** update `siteConfig.url` in `src/lib/site.ts` (it drives canonical, OG URL, JSON-LD IDs/URLs, sitemap, and robots) and replace `public/og-image.jpg` if branding changes.
 
 ---
@@ -510,19 +511,21 @@ The performance work is concentrated on the critical path — first paint, the p
 │  │  ├─ favicon.ico
 │  │  ├─ globals.css                # tokens, @theme, base, preloader/shell CSS, pinned layouts, poster art
 │  │  ├─ layout.tsx                 # fonts, metadata, head scripts, global shell, overlays
+│  │  ├─ manifest.ts                # PWA manifest (standalone display, icons)
 │  │  ├─ page.tsx                   # section composition + JSON-LD
 │  │  ├─ robots.ts                  # /robots.txt
 │  │  └─ sitemap.ts                 # /sitemap.xml
 │  ├─ components/
 │  │  ├─ layout/
-│  │  │  ├─ footer.tsx              # footer navigation/social/legal
+│  │  │  ├─ footer.tsx              # footer navigation, display-only socials, copyright + credit
 │  │  │  ├─ grain-overlay.tsx       # fixed SVG feTurbulence film grain
 │  │  │  ├─ header.tsx              # sticky top bar
+│  │  │  ├─ mobile-fullscreen.tsx   # first-tap fullscreen request on mobile
 │  │  │  ├─ mobile-menu.tsx         # dialog overlay, focus trap, scroll lock
 │  │  │  ├─ preloader.tsx           # gate UI, progress counter, exit timeline
 │  │  │  ├─ smooth-scroll.tsx       # Lenis store, GSAP ticker/ScrollTrigger sync, anchor handling
-│  │  │  ├─ theme-toggle.tsx        # accessible toggle + click origin
-│  │  │  └─ wordmark.tsx            # logo/wordmark link
+│  │  │  ├─ theme-toggle.tsx        # accessible toggle + button-centre reveal origin
+│  │  │  └─ wordmark.tsx            # studio wordmark link
 │  │  ├─ scroll/
 │  │  │  └─ reveal.tsx              # Reveal + MaskedLines primitives
 │  │  ├─ sections/
@@ -531,7 +534,7 @@ The performance work is concentrated on the critical path — first paint, the p
 │  │  │  ├─ about.tsx               # bio, parallax visual, stats count-up, marquee
 │  │  │  ├─ process.tsx             # pinned Process story / stacked fallback
 │  │  │  ├─ testimonials.tsx        # quote cards
-│  │  │  └─ contact.tsx             # magnetic mailto CTA + socials
+│  │  │  └─ contact.tsx             # display-only email pill + social names
 │  │  ├─ ui/
 │  │  │  ├─ button.tsx              # token-based button/anchor variants
 │  │  │  ├─ container.tsx           # page-width wrapper
@@ -597,7 +600,8 @@ The performance work is concentrated on the critical path — first paint, the p
 
 | If you want to change… | Start here |
 | --- | --- |
-| Persona, contact details, nav, socials, production URL | `src/lib/site.ts` |
+| Studio brand, contact details, nav, socials, copyright/credit, production URL | `src/lib/site.ts` |
+| PWA manifest, icons, mobile fullscreen | `src/app/manifest.ts`, `public/icons/`, `src/components/layout/mobile-fullscreen.tsx` |
 | Projects, bio, stats, skills, process steps, testimonials | `src/lib/content.ts` |
 | Colors, typography, spacing, shell/pin/poster CSS | `src/app/globals.css` (rationale in `docs/design/design-direction.md`) |
 | Motion durations/easings for JS | `src/lib/motion.ts` (keep in sync with CSS) |
@@ -623,9 +627,9 @@ The performance work is concentrated on the critical path — first paint, the p
 | 3 | **About + Skills** (`#about`) | `components/sections/about.tsx` | Parallax studio image, count-up stats, infinite CSS marquee | No parallax/count-up under reduced motion; static wrapped skills list |
 | 4 | **Process** (`#process`) | `components/sections/process.tsx` | Pinned four-step scrub story with rail/markers/counter | Stacked steps; reveals only when motion allowed |
 | 5 | **Testimonials** (`#testimonials`) | `components/sections/testimonials.tsx` | Staggered reveals | Static visible cards |
-| 6 | **Contact** (`#contact`) | `components/sections/contact.tsx` | Reveal + magnetic mailto CTA, social links | Reveal only; magnetic disabled on touch/reduced motion |
-| 7 | **Footer** | `components/layout/footer.tsx` | Identity, nav index, socials, back-to-top | Same, responsive grid |
-| — | **Global overlays** | `grain-overlay.tsx`, `cursor-follower.tsx` | Grain at `--grain-opacity`; "View" follower on fine pointers | Grain stays; follower not mounted on touch/reduced motion |
+| 6 | **Contact** (`#contact`) | `components/sections/contact.tsx` | Reveal + display-only email pill and social names (not links) | Reveal only |
+| 7 | **Footer** | `components/layout/footer.tsx` | Wordmark, nav index, display-only socials, copyright + author credit, back-to-top | Same, responsive grid |
+| — | **Global overlays** | `grain-overlay.tsx`, `cursor-follower.tsx`, `mobile-fullscreen.tsx` | Grain at `--grain-opacity`; "View" follower on opt-in fine pointers | Grain stays; follower not mounted on touch/reduced motion; first tap requests fullscreen on supported mobile browsers |
 
 The hero's "Scroll to explore" link, header nav, footer nav, and footer "Back to top" all target section/`#top` anchors and are handled by the Lenis anchor interceptor when smooth scrolling is active.
 
@@ -641,22 +645,24 @@ The site is built so content changes do not require component rewrites. Content 
 
 ```ts
 export const siteConfig = {
-  name: "Adrian Vale",
+  name: "After Hours", // studio brand, split across two lines in hero/preloader
   role: "Designer & Creative Developer",
   url: "https://adrianvale.studio", // production origin: canonical, OG, sitemap, JSON-LD
-  email: "hello@adrianvale.studio",
+  email: "hello@adrianvale.studio", // display-only text (no mailto link)
   location: "Lisbon",
+  copyright: "© 2026 Adrian Vale. All rights reserved.",
+  credit: "Hossein Douzandeh",
   hero: { tagline, availability, volume },
   nav: [{ label, href }, …],
-  socials: [{ label, href }, …],
+  socials: ["GitHub", "LinkedIn", "Instagram", "Dribbble"], // display-only names
 } as const;
 ```
 
-Changing `name` automatically updates the split first/last name in the preloader and hero, the metadata title, JSON-LD, footer, and the wordmark (which renders `siteConfig.name` plus an accent full stop). Update `url` when attaching a custom domain.
+Changing `name` automatically updates the split two-line wordmark in the preloader and hero, the metadata title, JSON-LD, footer, and the header wordmark (which renders `siteConfig.name` plus an accent full stop). `copyright` is a fixed display string (not derived from the current year); `credit` appears beneath it in the footer. Update `url` when attaching a custom domain, and replace the icons in `public/icons/` if the brand mark changes.
 
 ### 2. Sections content — `src/lib/content.ts`
 
-- `projects` — 4 entries with `slug`, `title`, `year`, `tags`, `description`, `image { src, alt, width, height, blurDataURL }`, and `link`. Work cards, the `01/04` counter, and the horizontal pin distance are data-driven from `projects.length`.
+- `projects` — 4 entries with `slug`, `title`, `year`, `tags`, `description`, and `image { src, alt, width, height, blurDataURL }`. Work cards are display-only (no external links). The `01/04` counter and horizontal pin distance are data-driven from `projects.length`.
 - `about` — bio paragraphs and the studio visual (`src`, `alt`, dimensions, blur placeholder).
 - `stats` — value/suffix/label for the three count-up stats.
 - `skills` — items rendered in the About marquee.
@@ -679,9 +685,14 @@ Editorial section headings and eyebrow copy (for example “Work that moves.”,
 - If you change JS-driven durations/easings, update both `globals.css` and `src/lib/motion.ts`; `tests/unit/motion.test.ts` exists to catch drift. Keep new text combinations at AA contrast, especially on `--surface` and tinted accent chips.
 - Fonts are wired in `src/app/layout.tsx` (`next/font`) and mapped to `--font-display`, `--font-sans`, `--font-mono` inside `@theme inline` in `globals.css`.
 
-### 5. Links and forms
+### 5. Links, PWA and forms
 
-There is no backend or form handler. Contact uses `mailto:${siteConfig.email}`; social and project links are external URLs (the demo project links point at placeholder paths on the fictional domain). Replace them with real destinations. Adding a real contact form would be a new feature: handle submission server-side or via a hosted form endpoint — the current architecture is static/prerendered by design.
+There is no backend or form handler. Only real, working destinations are linked: header/footer/mobile nav anchors, hero CTAs (`#work`, `#contact`), "Scroll to explore", "Back to top", the skip link, and the wordmark (`/`). Demo-only content — project cards, the "Elsewhere" social names (in the contact section and footer), and the email address (contact section and mobile menu) — is intentionally rendered as plain, non-clickable text so no visitor lands on a dead page, 404 profile, or broken `mailto:`. When real destinations exist, turn them back into `<a>` elements (and restore `href` fields in `siteConfig.socials` / `content.ts` if you want them data-driven). Adding a real contact form would be a new feature: handle submission server-side or via a hosted form endpoint — the current architecture is static/prerendered by design.
+
+**Fullscreen on mobile.** Mobile browsers do not let a page hide the URL bar in a normal tab on load. Two layers cover it:
+
+1. **Installed PWA** — `src/app/manifest.ts` declares `display: "standalone"`, so adding the site to the home screen opens it full screen without browser chrome. `public/icons/` holds the 192, 512, maskable 512, and Apple touch icons; `layout.tsx` sets `appleWebApp` metadata and the legacy `apple-mobile-web-app-capable` meta.
+2. **First-tap fullscreen** — `src/components/layout/mobile-fullscreen.tsx` listens for the first `click` on a coarse-pointer viewport (`max-width: 768px`) and calls `document.documentElement.requestFullscreen({ navigationUI: "hide" })` once per session (guarded by `sessionStorage["portfolio:fullscreen-attempted"]`). Android Chrome enters fullscreen; iOS Safari does not support fullscreen on the root element and simply ignores the call. Users can always leave fullscreen with the browser's back/swipe gesture.
 
 ### 6. If you add a Content-Security-Policy
 
@@ -708,7 +719,7 @@ Configuration: `vitest.config.mts` — `@` alias to `src`, `include: ["tests/uni
 | `webgl.test.ts` | Cached WebGL probe, live reduced-motion/data-saver/device-memory gates |
 | `theme.test.ts` | Theme init script: stored light/dark, invalid values, storage exceptions |
 | `theme-reveal.test.ts` | Farthest-corner radius, wipe polygon, soft mask gradient, circle/wipe/fade keyframes, CSS duration parsing (`ms`/`s`) |
-| `structured-data.test.ts` | ProfilePage/WebSite/Person graph shape, IDs, URLs, socials, skills |
+| `structured-data.test.ts` | ProfilePage/WebSite/Person graph shape, IDs, URLs, skills; no dead email/social links |
 | `motion.test.ts` | JS duration/stagger/ease tokens stay in sync with `globals.css` |
 | `cn.test.ts` | Conditional classes + Tailwind conflict merging |
 | `hooks.test.tsx` | `useMediaQuery`, `usePrefersReducedMotion`, `useTheme` (storage, events, cross-tab sync) |
@@ -729,7 +740,9 @@ Configuration: `playwright.config.ts`.
 | Spec | What it verifies |
 | --- | --- |
 | `preloader.spec.ts` | First-visit overlay shows and gates, then unmounts; repeat/reload in the same session skips it |
-| `theme.spec.ts` | Dark default; stored light theme applied before hydration (no FOUC, JS chunks blocked while CSS stays); toggle, persistence, keyboard operation |
+| `theme.spec.ts` | Dark default; stored light theme applied before hydration (no FOUC, JS chunks blocked while CSS stays); toggle, persistence, keyboard operation; Web Animations veil fallback without View Transitions |
+| `content.spec.ts` | Studio brand in the hero; project cards and social/email content are display-only and never navigate; footer copyright + Hossein Douzandeh credit; installable standalone PWA manifest |
+| `mobile-fullscreen.spec.ts` | Mobile only: one fullscreen request on the first tap (`navigationUI: "hide"`) and none on desktop |
 | `reduced-motion.spec.ts` | Skipped preloader; static poster with no WebGL; no pins, Lenis, marquee animation, or custom cursor; reveals remain visible; live reduced-motion toggle both ways |
 | `work.spec.ts` | Desktop pinned horizontal track travel and counter; compact stacked layout; reduced-motion stacked fallback |
 | `accessibility.spec.ts` | Skip link target, visible focus outlines, mobile menu focus trap / scroll lock / Escape / focus return |
@@ -821,7 +834,8 @@ After attaching a custom domain, update `siteConfig.url` in `src/lib/site.ts` (a
 
 ## Credits & license
 
-- **Content:** Adrian Vale, the projects, testimonials, and all visual assets are fictional/in-house showcase material. No stock photography or third-party assets are bundled.
+- **Content:** After Hours (studio brand), the fictional copyright line, the projects, testimonials, and all visual assets are in-house showcase material. No stock photography or third-party assets are bundled.
+- **Design & development:** Hossein Douzandeh.
 - **Fonts:** Bricolage Grotesque, Manrope, and JetBrains Mono, served via `next/font/google`; each is distributed under the SIL Open Font License 1.1.
 - **3D simplex noise:** the GLSL implementation in `src/components/webgl/chrome-material.ts` is adapted from Ashima Arts / Stefan Gustavson (MIT).
 - **Libraries:** Next.js, React, Tailwind CSS, GSAP, Lenis, Motion, Three.js, and testing tools retain their respective licenses.
