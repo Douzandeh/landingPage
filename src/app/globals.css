@@ -7,7 +7,8 @@
 /* Theme: Dark (default) — "After Hours"                                      */
 /* -------------------------------------------------------------------------- */
 
-:root {
+:root,
+[data-theme="dark"] {
   color-scheme: dark;
 
   --canvas: #0a0a0c;
@@ -183,11 +184,11 @@ html[data-preloader="done"] [data-preloader-overlay] {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Theme circular reveal (View Transitions API)                               */
+/* Theme reveal (View Transitions API)                                        */
 /* -------------------------------------------------------------------------- */
 
-/* Replace the default cross-fade with a clip-path circle animated from JS
-   (see `src/hooks/use-theme.ts`). */
+/* Replace the default cross-fade with a reveal animated from JS
+   (see `src/hooks/use-theme.ts` + `src/lib/theme-reveal.ts`). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -200,6 +201,23 @@ html[data-preloader="done"] [data-preloader-overlay] {
 
 ::view-transition-new(root) {
   z-index: 2;
+}
+
+/* Feathered circular wave: JS animates the mask's size and position; the
+   feather is a fixed px band so the soft edge stays constant as it grows. */
+html[data-theme-reveal="soft"]::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at center,
+    #000 calc(100% - var(--theme-reveal-feather, 28px)),
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle closest-side at center,
+    #000 calc(100% - var(--theme-reveal-feather, 28px)),
+    transparent 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 /* -------------------------------------------------------------------------- */

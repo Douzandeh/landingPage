@@ -14,7 +14,7 @@ A single-page English portfolio landing page that acts as a showcase piece: the 
 - Cinematic, "award-site" feel: dark-first art direction, oversized typography, signature WebGL moment in the hero, purposeful motion.
 - Smooth scrolling (Lenis) synced with GSAP ScrollTrigger, without breaking native expectations.
 - Preloader that gates real readiness (fonts, images, WebGL scene) and flows into the hero intro.
-- Dark ↔ light theme toggle with a circular reveal animation from the click point; persisted; no flash on load.
+- Dark ↔ light theme toggle with a circular reveal wave from the toggle; persisted; no flash on load.
 - Works responsively (mobile-first), keyboard accessible, honors `prefers-reduced-motion`.
 - Fast enough: no layout shift, lazy-loaded heavy libs, 60fps animations.
 
@@ -99,7 +99,7 @@ Rule: GSAP and Motion never animate the same property of the same element.
 - Default theme: **dark always on first visit, regardless of OS `prefers-color-scheme`** (art direction); stored choice in `localStorage` wins on later visits; inline `<head>` script sets `data-theme` before paint (no FOUC).
 - Tokens as CSS variables; Tailwind consumes them. WebGL palette/lighting read from theme and tween on switch.
 - Toggle button in header: accessible label, `aria-pressed`, animated icon with Motion.
-- **Transition:** click-position **circular reveal** via View Transitions API (`document.startViewTransition` + `clip-path: circle()` from click coordinates). Browsers without View Transitions: GSAP clip-path/opacity sweep fallback. Reduced motion: instant switch.
+- **Transition:** **feathered circular wave** from the toggle centre via View Transitions API (`document.startViewTransition` + animated `mask-size`/`mask-position` on `::view-transition-new(root)`; `clip-path: circle()` when softness is `0`). Style (`circle` / `wipe` / `fade`) and edge softness are configured through `THEME_REVEAL` in `src/lib/theme-reveal.ts`; timing uses `--duration-reveal` + `--ease-signature`. Browsers without View Transitions: Web Animations veil fallback with the same keyframes. Reduced motion: instant switch.
 
 ### Hero + WebGL signature
 

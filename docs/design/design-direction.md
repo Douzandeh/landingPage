@@ -96,8 +96,8 @@ Easing tokens (Tailwind `ease-*` utilities; also usable as CSS vars):
 
 | Token | Value | Use | GSAP equivalent |
 |---|---|---|---|
-| `--ease-signature` | `cubic-bezier(0.16, 1, 0.3, 1)` | reveals, preloader exit, hero intro — the default outward motion | `expo.out` |
-| `--ease-swift` | `cubic-bezier(0.65, 0, 0.35, 1)` | two-way morphs, clip-path theme reveal, layout moves | `power2.inOut` |
+| `--ease-signature` | `cubic-bezier(0.16, 1, 0.3, 1)` | reveals, theme wave, preloader exit, hero intro — the default outward motion | `expo.out` |
+| `--ease-swift` | `cubic-bezier(0.65, 0, 0.35, 1)` | two-way morphs, layout moves | `power2.inOut` |
 | `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | micro-interactions: hover/tap, icon toggles | `back.out(1.6)` |
 
 Duration tokens (plain CSS vars on `:root`; not Tailwind utilities):
@@ -107,8 +107,8 @@ Duration tokens (plain CSS vars on `:root`; not Tailwind utilities):
 | `--duration-instant` | `120ms` | hover/press feedback, color snaps |
 | `--duration-micro` | `240ms` | buttons, toggles, small UI |
 | `--duration-ui` | `420ms` | menus, overlays, theme icon morph |
-| `--duration-reveal` | `900ms` | text/image mask reveals |
-| `--duration-cinematic` | `1400ms` | preloader exit, hero signature sequence, theme circular reveal |
+| `--duration-reveal` | `900ms` | text/image mask reveals, theme reveal wave |
+| `--duration-cinematic` | `1400ms` | preloader exit, hero signature sequence |
 
 Stagger tokens: `--stagger-tight: 60ms`, `--stagger-base: 90ms`, `--stagger-loose: 140ms`.
 
@@ -117,7 +117,7 @@ Motion principles:
 - One signature moment per section; keep the in-between quiet.
 - Scroll-driven scenes use GSAP ScrollTrigger synced with Lenis (Phase 4).
 - Reduced motion is tiered: no preloader animation, native scroll, static WebGL poster, instant/short-fade reveals.
-- Theme switch: circular reveal from the click point (`--duration-cinematic`, `--ease-swift`).
+- Theme switch: feathered circular wave from the toggle centre (`--duration-reveal`, `--ease-signature`); style and edge softness live in `src/lib/theme-reveal.ts`.
 
 ## Using the tokens
 
