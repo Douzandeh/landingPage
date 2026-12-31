@@ -49,9 +49,12 @@
   --surface-raised: #faf8f2;
   --ink: #171613;
   --ink-muted: #5e594f;
-  --ink-faint: #6e685f;
+  /* Darkened from #6e685f so small labels clear 4.5:1 on --surface too. */
+  --ink-faint: #686157;
   --line: rgba(23, 22, 19, 0.14);
-  --accent: #a64b08;
+  /* Darkened from #a64b08 so small accent text clears 4.5:1 on --surface
+     and on --accent/10 tinted chips; on-accent contrast rises above 6:1. */
+  --accent: #9b4305;
   --accent-strong: #843a05;
   --on-accent: #fff8ee;
   --grain-opacity: 0.06;
@@ -354,4 +357,29 @@ html[data-custom-cursor="true"] [data-cursor] {
    keyboard focus still reveals the chip (group-focus-within). */
 html[data-custom-cursor="true"] .work-card:hover .work-label {
   opacity: 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Hero poster art (static fallback / pre-WebGL visual)                       */
+/* Pre-rendered from the original CSS orb so first paint stays a single       */
+/* image decode instead of layered gradients, SVG strokes, and spinning arcs. */
+/* -------------------------------------------------------------------------- */
+
+.hero-poster-art {
+  background-image: url("/images/hero-poster-dark.webp");
+  background-image: image-set(
+    url("/images/hero-poster-dark.avif") type("image/avif"),
+    url("/images/hero-poster-dark.webp") type("image/webp")
+  );
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+[data-theme="light"] .hero-poster-art {
+  background-image: url("/images/hero-poster-light.webp");
+  background-image: image-set(
+    url("/images/hero-poster-light.avif") type("image/avif"),
+    url("/images/hero-poster-light.webp") type("image/webp")
+  );
 }
