@@ -5,6 +5,7 @@ import { GrainOverlay } from "@/components/layout/grain-overlay";
 import { Header } from "@/components/layout/header";
 import { Preloader } from "@/components/layout/preloader";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
+import { CursorFollower } from "@/components/ui/cursor-follower";
 import { PRELOADER_INIT_SCRIPT } from "@/lib/preloader-script";
 import { siteConfig } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <Footer />
           <GrainOverlay />
+          <CursorFollower />
           <Preloader />
         </SmoothScroll>
       </body>

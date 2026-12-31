@@ -339,3 +339,19 @@ html[data-preloader="done"] [data-preloader-overlay] {
 .process-marker.is-active {
   color: var(--accent);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Custom cursor follower (progressive enhancement, set by CursorFollower)    */
+/* Only present for fine pointers with motion allowed; touch and reduced      */
+/* motion keep the native cursor everywhere.                                  */
+/* -------------------------------------------------------------------------- */
+
+html[data-custom-cursor="true"] [data-cursor] {
+  cursor: none;
+}
+
+/* The follower replaces the Work label chip while the mouse is over a card;
+   keyboard focus still reveals the chip (group-focus-within). */
+html[data-custom-cursor="true"] .work-card:hover .work-label {
+  opacity: 0;
+}
