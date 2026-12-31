@@ -117,7 +117,16 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     publishLenis(instance);
 
+    // Webfonts can settle after the first measure; re-measure pinned scenes
+    // once they are ready (images use fixed aspect ratios / heights, so they
+    // never shift layout).
+    let disposed = false;
+    document.fonts?.ready.then(() => {
+      if (!disposed) ScrollTrigger.refresh();
+    });
+
     return () => {
+      disposed = true;
       document.removeEventListener("click", onClick);
       gsap.ticker.remove(tick);
       instance.destroy();

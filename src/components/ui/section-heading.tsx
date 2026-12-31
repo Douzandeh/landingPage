@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MaskedLines } from "@/components/scroll/reveal";
 import { cn } from "@/lib/cn";
 
 type SectionHeadingProps = {
@@ -7,7 +8,9 @@ type SectionHeadingProps = {
   /** Optional section number, e.g. "01". */
   index?: string;
   eyebrow: string;
-  title: ReactNode;
+  title?: ReactNode;
+  /** Per-line title variant with a masked slide-up reveal; takes precedence over `title`. */
+  titleLines?: readonly ReactNode[];
   description?: ReactNode;
   align?: "left" | "center";
   className?: string;
@@ -19,6 +22,7 @@ export function SectionHeading({
   index,
   eyebrow,
   title,
+  titleLines,
   description,
   align = "left",
   className,
@@ -36,12 +40,20 @@ export function SectionHeading({
         <span aria-hidden="true" className="h-px w-6 bg-line" />
         {eyebrow}
       </p>
-      <h2
-        id={id}
-        className="mt-5 max-w-[18ch] font-display text-display-lg text-balance text-ink"
-      >
-        {title}
-      </h2>
+      {titleLines ? (
+        <MaskedLines
+          id={id}
+          lines={titleLines}
+          className="mt-5 font-display text-display-lg text-ink"
+        />
+      ) : (
+        <h2
+          id={id}
+          className="mt-5 max-w-[18ch] font-display text-display-lg text-balance text-ink"
+        >
+          {title}
+        </h2>
+      )}
       {description ? (
         <p className="mt-5 max-w-copy text-base text-ink-muted md:text-lg">{description}</p>
       ) : null}
