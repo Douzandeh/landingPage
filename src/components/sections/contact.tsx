@@ -1,12 +1,13 @@
 import { Reveal } from "@/components/scroll/reveal";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { Magnetic } from "@/components/ui/magnetic";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { siteConfig } from "@/lib/site";
 
 /**
- * 05 — Contact CTA: large masked headline, primary mailto CTA, and social
- * links. The magnetic pull on the CTA lands in Phase 9.
+ * 05 — Contact CTA: large masked headline, magnetic mailto CTA, and social
+ * links.
  */
 export function Contact() {
   return (
@@ -36,15 +37,17 @@ export function Contact() {
 
         <div className="mt-10 grid gap-10 md:mt-12 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
-            <Button href={`mailto:${siteConfig.email}`} size="lg">
-              {siteConfig.email}
-              <span
-                aria-hidden="true"
-                className="transition-transform duration-[var(--duration-micro)] ease-signature group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              >
-                ↗
-              </span>
-            </Button>
+            <Magnetic strength={0.32}>
+              <Button href={`mailto:${siteConfig.email}`} size="lg">
+                {siteConfig.email}
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-[var(--duration-micro)] ease-signature group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                >
+                  ↗
+                </span>
+              </Button>
+            </Magnetic>
           </Reveal>
 
           <Reveal delay={120} className="lg:col-span-5 lg:justify-self-end">
