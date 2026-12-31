@@ -1,4 +1,5 @@
 import { Wordmark } from "@/components/layout/wordmark";
+import { Reveal } from "@/components/scroll/reveal";
 import { Container } from "@/components/ui/container";
 import { siteConfig } from "@/lib/site";
 
@@ -10,7 +11,10 @@ export function Footer() {
   return (
     <footer className="border-t border-line">
       <Container className="py-12 md:py-16">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <Reveal
+          y={16}
+          className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]"
+        >
           <div>
             <Wordmark />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">
@@ -55,9 +59,14 @@ export function Footer() {
               ))}
             </ul>
           </nav>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <Reveal
+          y={12}
+          delay={120}
+          start="top bottom"
+          className="mt-12 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
+        >
           <p className="font-mono text-label uppercase text-ink-faint">
             © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
           </p>
@@ -73,7 +82,7 @@ export function Footer() {
               ↑
             </span>
           </a>
-        </div>
+        </Reveal>
       </Container>
     </footer>
   );
