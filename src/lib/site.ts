@@ -5,6 +5,8 @@
 export const siteConfig = {
   name: "Adrian Vale",
   role: "Designer & Creative Developer",
+  /** Production origin used for canonical URLs, Open Graph, sitemap, JSON-LD. */
+  url: "https://adrianvale.studio",
   email: "hello@adrianvale.studio",
   location: "Lisbon",
   hero: {

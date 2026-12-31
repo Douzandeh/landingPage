@@ -21,7 +21,7 @@ import {
 import type { Theme } from "@/lib/theme";
 import { canUseWebGLHero } from "@/lib/webgl";
 
-// Three/R3F/Drei are kept out of the initial bundle: the scene only downloads
+// Three/R3F are kept out of the initial bundle: the scene only downloads
 // on the client, after capability and motion checks pass.
 const HeroScene = dynamic(
   () => import("@/components/webgl/hero-scene").then((mod) => mod.HeroScene),
@@ -73,6 +73,10 @@ function SceneExperience({
   onFailure: () => void;
 }) {
   const [ready, setReady] = useState(false);
+  // Once the poster has finished cross-fading out, unmount it: its orbital
+  // arcs keep running CSS animations, and keeping a hidden animated layer
+  // around wastes compositing work for the rest of the session.
+  const [posterMounted, setPosterMounted] = useState(true);
   const slotRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   const [hidden, setHidden] = useState(
@@ -99,12 +103,19 @@ function SceneExperience({
 
   return (
     <div ref={slotRef} aria-hidden="true" className="absolute inset-0">
-      <HeroPoster
-        className={cn(
-          "absolute inset-0 transition-opacity duration-[var(--duration-reveal)] ease-signature",
-          ready ? "opacity-0" : "opacity-100",
-        )}
-      />
+      {posterMounted ? (
+        <HeroPoster
+          className={cn(
+            "absolute inset-0 transition-opacity duration-[var(--duration-reveal)] ease-signature",
+            ready ? "opacity-0" : "opacity-100",
+          )}
+          onTransitionEnd={(event) => {
+            if (ready && event.propertyName === "opacity") {
+              setPosterMounted(false);
+            }
+          }}
+        />
+      ) : null}
       <div
         className={cn(
           "absolute inset-0 transition-opacity duration-[var(--duration-reveal)] ease-signature",
@@ -123,13 +134,6 @@ function SceneExperience({
           />
         </SceneErrorBoundary>
       </div>
-      {/* Corner captions stay put while the poster crossfades to the canvas. */}
-      <span className="pointer-events-none absolute left-0 top-0 font-mono text-label uppercase text-ink-faint">
-        Fig. 01
-      </span>
-      <span className="pointer-events-none absolute bottom-0 right-0 font-mono text-label uppercase text-ink-faint">
-        Liquid Chrome
-      </span>
     </div>
   );
 }
@@ -154,6 +158,49 @@ export function HeroVisual({ className }: { className?: string }) {
   // Preloader cap expired before the scene was ready: poster-only for this visit.
   const showScene = canRenderScene && !failed && !sceneTimedOut;
 
+  // Hold the WebGL scene back until the browser has actually painted the
+  // first frame (first-contentful-paint). Creating the GL context and warming
+  // its shader cache keeps the GPU process busy for several hundred ms on a
+  // cold visit; when that work is queued before the first compositor frame it
+  // delays FCP past 1s even though the HTML/JS are ready. Waiting for the
+  // paint timing entry lets the preloader/poster shell appear immediately
+  // while the scene loads behind it. Browsers without the Paint Timing API
+  // mount after a short timeout.
+  const [canMountScene, setCanMountScene] = useState(false);
+  useEffect(() => {
+    if (!canRenderScene || canMountScene) return;
+    let settled = false;
+    let timer = 0;
+    let observer: PerformanceObserver | null = null;
+    const mount = () => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+      setCanMountScene(true);
+    };
+    if (typeof PerformanceObserver !== "undefined") {
+      try {
+        observer = new PerformanceObserver((list) => {
+          if (list.getEntries().some((e) => e.name === "first-contentful-paint")) {
+            mount();
+          }
+        });
+        observer.observe({ type: "paint", buffered: true });
+      } catch {
+        observer = null;
+      }
+    }
+    timer = window.setTimeout(mount, 1200);
+    return () => {
+      settled = true;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [canRenderScene, canMountScene]);
+
+  const sceneMounted = showScene && canMountScene;
+
   // Tell the preloader gate when the scene is loading, ready, or not part of
   // this visit (no WebGL / low power / data saver / reduced motion).
   useEffect(() => {
@@ -172,7 +219,7 @@ export function HeroVisual({ className }: { className?: string }) {
       aria-hidden="true"
       className={cn("relative aspect-square w-full select-none", className)}
     >
-      {showScene ? (
+      {sceneMounted ? (
         <SceneExperience
           theme={theme}
           onReady={handleReady}
@@ -181,6 +228,13 @@ export function HeroVisual({ className }: { className?: string }) {
       ) : (
         <HeroPoster />
       )}
+      {/* Corner captions stay put while the poster crossfades to the canvas. */}
+      <span className="pointer-events-none absolute left-0 top-0 font-mono text-label uppercase text-ink-faint">
+        Fig. 01
+      </span>
+      <span className="pointer-events-none absolute bottom-0 right-0 font-mono text-label uppercase text-ink-faint">
+        Liquid Chrome
+      </span>
     </div>
   );
 }

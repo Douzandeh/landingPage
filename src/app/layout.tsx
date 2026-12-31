@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { GrainOverlay } from "@/components/layout/grain-overlay";
@@ -32,12 +32,19 @@ const jetbrainsMono = JetBrains_Mono({
 
 const title = `${siteConfig.name} — ${siteConfig.role}`;
 const description = siteConfig.hero.tagline;
+const ogImage = {
+  url: "/og-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: `${siteConfig.name} — ${siteConfig.role}. Cinematic dark studio portfolio.`,
+};
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: { default: title, template: `%s — ${siteConfig.name}` },
   description,
   applicationName: `${siteConfig.name} Portfolio`,
-  authors: [{ name: siteConfig.name }],
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
   keywords: [
     "creative developer",
@@ -48,19 +55,28 @@ export const metadata: Metadata = {
     "Next.js",
     "GSAP",
   ],
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
+    url: "/",
     siteName: `${siteConfig.name} — Portfolio`,
     title,
     description,
     locale: "en_US",
+    images: [ogImage],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title,
     description,
+    images: [ogImage.url],
   },
   robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  colorScheme: "dark light",
+  themeColor: "#0a0a0c",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

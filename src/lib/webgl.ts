@@ -6,31 +6,20 @@ type NavigatorWithHints = Navigator & {
 
 let webglSupported: boolean | null = null;
 
-/** Create a throwaway context once, then release it immediately. */
-function detectWebGL(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2") ??
-      canvas.getContext("webgl") ??
-      canvas.getContext("experimental-webgl");
-    if (!gl) return false;
-    (gl as WebGLRenderingContext)
-      .getExtension("WEBGL_lose_context")
-      ?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Whether this device/browser can mount the WebGL hero scene at all.
- * Cached for the lifetime of the page: probing creates a real GL context.
+ * Whether this browser exposes the WebGL APIs at all. This is a cheap feature
+ * check on purpose: creating a throwaway GL context here used to spawn a second
+ * context during hydration, which blocks the main thread while the GPU process
+ * warms up. The R3F scene creates the real context; if that fails, its error
+ * boundary reports the fallback and the static poster stays.
  */
 export function isWebGLSupported(): boolean {
-  if (typeof document === "undefined") return false;
-  if (webglSupported === null) webglSupported = detectWebGL();
+  if (typeof window === "undefined") return false;
+  if (webglSupported === null) {
+    webglSupported =
+      typeof window.WebGLRenderingContext !== "undefined" ||
+      typeof window.WebGL2RenderingContext !== "undefined";
+  }
   return webglSupported;
 }
 
