@@ -177,7 +177,7 @@ describe("useTheme", () => {
     expect(result.current.theme).toBe("light");
   });
 
-  it("uses the View Transitions API when motion is allowed", () => {
+  it("uses the View Transitions API when motion is allowed", async () => {
     installMatchMedia({ [REDUCED]: false });
     const animate = vi.fn();
     Object.defineProperty(document.documentElement, "animate", {
@@ -202,11 +202,21 @@ describe("useTheme", () => {
 
     const { result } = renderHook(() => useTheme());
     act(() => result.current.toggleTheme());
+    await Promise.resolve();
 
     expect(startViewTransition).toHaveBeenCalledTimes(1);
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(result.current.theme).toBe("light");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    // The reveal animation must hold its final state until the pseudo tree
+    // is torn down, otherwise the soft mask flashes a small centred circle.
+    expect(animate).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({
+        fill: "forwards",
+        pseudoElement: "::view-transition-new(root)",
+      }),
+    );
   });
 
   it("still applies the theme if the transition promise rejects", async () => {

@@ -11,8 +11,8 @@ type ThemeToggleProps = {
 };
 
 /**
- * Accessible dark-mode toggle. The circular reveal starts from the click point
- * (or the button center when activated with the keyboard).
+ * Accessible dark-mode toggle. The reveal wave grows from the centre of the
+ * button (pointer and keyboard activations share the same origin).
  */
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
@@ -21,12 +21,10 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const fromKeyboard = event.detail === 0;
-    toggleTheme(
-      fromKeyboard
-        ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-        : { x: event.clientX, y: event.clientY },
-    );
+    toggleTheme({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
   };
 
   return (

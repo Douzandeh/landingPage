@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  DARK_CANVAS,
   LIGHT_CANVAS,
   presetTheme,
   skipPreloader,
@@ -75,6 +76,52 @@ test.describe("theme", () => {
     expect(
       await page.evaluate(() => window.localStorage.getItem("theme")),
     ).toBe("dark");
+  });
+
+  test("falls back to an animated veil without View Transitions", async ({
+    page,
+  }) => {
+    await skipPreloader(page);
+    await page.goto("/");
+    await waitForHero(page);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, "startViewTransition", {
+        configurable: true,
+        value: undefined,
+      });
+    });
+
+    const toggle = page.locator('header button[aria-label="Dark mode"]');
+    await toggle.click();
+
+    // The veil paints the incoming theme over the old page until the wave completes.
+    const veil = page.locator(
+      'body > div[aria-hidden="true"][data-theme="light"]',
+    );
+    await expect(veil).toBeAttached();
+    expect(
+      await page.evaluate(() => document.documentElement.dataset.theme),
+    ).toBe("dark");
+
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+      .toBe("light");
+    await expect(veil).toHaveCount(0);
+
+    // Toggling back must paint the veil with the dark canvas, not the inherited light one.
+    await toggle.click();
+    const darkVeil = page.locator(
+      'body > div[aria-hidden="true"][data-theme="dark"]',
+    );
+    await expect(darkVeil).toBeAttached();
+    expect(
+      await darkVeil.evaluate((el) => getComputedStyle(el).backgroundColor),
+    ).toBe(DARK_CANVAS);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+      .toBe("dark");
+    await expect(darkVeil).toHaveCount(0);
   });
 
   test("toggle is keyboard operable", async ({ page }) => {

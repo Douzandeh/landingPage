@@ -2,8 +2,18 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { THEME_EVENT, THEME_STORAGE_KEY, isTheme, type Theme } from "@/lib/theme";
+import {
+  THEME_REVEAL,
+  isSoftCircle,
+  parseCssDuration,
+  revealKeyframes,
+  softRevealMask,
+  type ThemeRevealConfig,
+  type ThemeRevealOrigin,
+  type ThemeRevealViewport,
+} from "@/lib/theme-reveal";
 
-export type ThemeOrigin = { x: number; y: number };
+export type ThemeOrigin = ThemeRevealOrigin;
 
 function getSnapshot(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -42,64 +52,80 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Read a design token (e.g. "--duration-cinematic") from :root with a fallback. */
+/** Read a design token (e.g. "--duration-reveal") from :root with a fallback. */
 function readCssToken(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value || fallback;
 }
 
-function fullRadius({ x, y }: ThemeOrigin) {
-  return Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y),
-  );
+function readDurationToken(name: string, fallbackMs: number) {
+  return parseCssDuration(readCssToken(name, `${fallbackMs}ms`), fallbackMs);
 }
 
-let wipeInProgress = false;
+/** Tracks the newest View Transitions run so an aborted one cannot clear shared state. */
+let revealToken = 0;
+let fallbackInProgress = false;
 
-/** Fallback for browsers without the View Transitions API: a GSAP clip-path wipe. */
-async function gsapWipe(next: Theme, origin: ThemeOrigin) {
-  if (wipeInProgress) return;
-  wipeInProgress = true;
+/**
+ * Fallback for browsers without the View Transitions API: a fixed, aria-hidden
+ * veil painted in the next theme's canvas colour and revealed with the same
+ * Web Animations keyframes. No animation library is loaded on this path.
+ */
+function fallbackReveal(
+  next: Theme,
+  origin: ThemeRevealOrigin,
+  viewport: ThemeRevealViewport,
+  duration: number,
+  easing: string,
+  config: ThemeRevealConfig,
+) {
+  if (fallbackInProgress) return;
+  if (typeof Element.prototype.animate !== "function") {
+    applyTheme(next);
+    return;
+  }
+  fallbackInProgress = true;
+
+  // The veil carries data-theme itself, so `var(--canvas)` resolves to the NEXT theme.
+  const veil = document.createElement("div");
+  veil.dataset.theme = next;
+  veil.setAttribute("aria-hidden", "true");
+  veil.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "z-index:70",
+    "pointer-events:none",
+    "background:var(--canvas)",
+  ].join(";");
+
+  if (isSoftCircle(config)) {
+    const mask = softRevealMask(config.softnessPx);
+    veil.style.setProperty("-webkit-mask-image", mask);
+    veil.style.setProperty("mask-image", mask);
+    veil.style.setProperty("-webkit-mask-repeat", "no-repeat");
+    veil.style.setProperty("mask-repeat", "no-repeat");
+  }
+
+  document.body.appendChild(veil);
+
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    applyTheme(next);
+    veil.remove();
+    fallbackInProgress = false;
+  };
 
   try {
-    const { gsap } = await import("gsap");
-    const { x, y } = origin;
-
-    // The veil carries data-theme itself, so `var(--canvas)` resolves to the NEXT theme.
-    const veil = document.createElement("div");
-    veil.dataset.theme = next;
-    veil.setAttribute("aria-hidden", "true");
-    veil.style.cssText = [
-      "position:fixed",
-      "inset:0",
-      "z-index:70",
-      "pointer-events:none",
-      "background:var(--canvas)",
-      `clip-path:circle(0px at ${x}px ${y}px)`,
-    ].join(";");
-    document.body.appendChild(veil);
-
-    const durationMs =
-      Number.parseFloat(readCssToken("--duration-cinematic", "1400ms")) || 1400;
-
-    gsap.to(veil, {
-      clipPath: `circle(${fullRadius(origin)}px at ${x}px ${y}px)`,
-      duration: durationMs / 1000,
-      ease: "power2.inOut",
-      onComplete: () => {
-        applyTheme(next);
-        veil.remove();
-        wipeInProgress = false;
-      },
-      onInterrupt: () => {
-        veil.remove();
-        wipeInProgress = false;
-      },
+    const animation = veil.animate(revealKeyframes(config, origin, viewport), {
+      duration,
+      easing,
+      fill: "forwards",
     });
+    animation.finished.then(finish, finish);
   } catch {
-    wipeInProgress = false;
-    applyTheme(next);
+    finish();
   }
 }
 
@@ -112,20 +138,42 @@ function transitionTheme(next: Theme, origin?: ThemeOrigin) {
     return;
   }
 
-  const center: ThemeOrigin = origin ?? {
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
+  const viewport: ThemeRevealViewport = {
+    width: window.innerWidth,
+    height: window.innerHeight,
   };
+  const center: ThemeRevealOrigin = origin ?? {
+    x: viewport.width / 2,
+    y: viewport.height / 2,
+  };
+  const duration = readDurationToken("--duration-reveal", 900);
+  const easing = readCssToken(
+    "--ease-signature",
+    "cubic-bezier(0.16, 1, 0.3, 1)",
+  );
+  const config = THEME_REVEAL;
 
-  // No View Transitions support: GSAP clip-path wipe fallback.
+  // No View Transitions support: Web Animations veil fallback.
   if (typeof document.startViewTransition !== "function") {
-    void gsapWipe(next, center);
+    fallbackReveal(next, center, viewport, duration, easing, config);
     return;
   }
 
-  const duration =
-    Number.parseFloat(readCssToken("--duration-cinematic", "1400ms")) || 1400;
-  const easing = readCssToken("--ease-swift", "cubic-bezier(0.65, 0, 0.35, 1)");
+  const root = document.documentElement;
+  const token = ++revealToken;
+  const soft = isSoftCircle(config);
+
+  if (soft) {
+    // CSS in globals.css reads this attribute to attach the radial mask to
+    // ::view-transition-new(root); the feather length is injected as a token.
+    root.dataset.themeReveal = "soft";
+    root.style.setProperty(
+      "--theme-reveal-feather",
+      `${Math.max(0, config.softnessPx)}px`,
+    );
+  } else {
+    delete root.dataset.themeReveal;
+  }
 
   const transition = document.startViewTransition(() => {
     applyTheme(next);
@@ -133,22 +181,29 @@ function transitionTheme(next: Theme, origin?: ThemeOrigin) {
 
   transition.ready
     .then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${center.x}px ${center.y}px)`,
-            `circle(${fullRadius(center)}px at ${center.x}px ${center.y}px)`,
-          ],
-        },
-        {
-          duration,
-          easing,
-          pseudoElement: "::view-transition-new(root)",
-        },
-      );
+      if (revealToken !== token) return;
+      root.animate(revealKeyframes(config, center, viewport), {
+        duration,
+        easing,
+        // Keep the final mask/clip state applied after the animation ends.
+        // Without `forwards`, the soft mask snaps back to `mask-size: auto`
+        // (a small centred circle) for the frame between the animation
+        // finishing and the View Transition tearing down its pseudo tree.
+        fill: "forwards",
+        pseudoElement: "::view-transition-new(root)",
+      });
     })
     .catch(() => {
       // Transition was skipped (e.g. a newer toggle started); the theme change still applied.
+    });
+
+  transition.finished
+    .finally(() => {
+      if (revealToken !== token) return;
+      delete root.dataset.themeReveal;
+    })
+    .catch(() => {
+      // `finished` rejects only if a newer transition skipped this one.
     });
 }
 

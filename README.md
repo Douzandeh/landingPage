@@ -200,7 +200,7 @@ html[data-preloader="done"], overlay unmounts, Lenis is free to scroll
 
 ### Motion ownership
 
-The project deliberately splits motion work across four tools. The rule is simple: **no two systems animate the same property of the same element.**
+The project deliberately splits motion work across a small set of tools (GSAP, Motion, CSS, R3F, and the View Transitions / Web Animations theme reveal). The rule is simple: **no two systems animate the same property of the same element.**
 
 | Concern | Owner | Primary files | Notes |
 | --- | --- | --- | --- |
@@ -208,7 +208,7 @@ The project deliberately splits motion work across four tools. The rule is simpl
 | Scroll scenes, pins, scrubs, reveals, parallax, count-ups | **GSAP + ScrollTrigger** via `useGSAP` | `Hero`, `Preloader`, `SelectedWork`, `Process`, `About`, `Reveal`, `MaskedLines` | Scoped selectors, `gsap.matchMedia()` contexts, cleanup/revert built in |
 | WebGL per-frame animation | **R3F `useFrame`** | `src/components/webgl/hero-scene.tsx` | Material time, pointer/scroll smoothing, orbit, mesh transforms |
 | WebGL theme color transitions | **GSAP** | `src/components/webgl/hero-scene.tsx` | Tweens `THREE.Color` values on the material, satellite, and ring |
-| Theme circular reveal | **View Transitions API**, GSAP fallback | `src/hooks/use-theme.ts` | Animated `clip-path: circle()` from the click point |
+| Theme reveal | **View Transitions API**, Web Animations fallback | `src/hooks/use-theme.ts`, `src/lib/theme-reveal.ts` | Feathered circular wave from the toggle centre; configurable circle / wipe / fade |
 | Micro-interactions, overlay enter/exit | **Motion** (`motion/react`) | `MobileMenu`, `ThemeToggle`, `Magnetic`, `CursorFollower` | `AnimatePresence`, springs, motion values, `useReducedMotion` |
 | Hover/press states, marquee loop | **CSS transitions / keyframes** | Components + `src/app/globals.css` | Mostly `transform`, `opacity`, `color`; gated with `motion-safe` / `motion-reduce` |
 
@@ -216,7 +216,7 @@ Examples of the ownership boundary in practice:
 
 - `Magnetic` moves only its outer wrapper's `x`/`y` with Motion; the inner `Button` keeps its own CSS hover/press scale and color transitions.
 - A Work card's tilt is GSAP (`quickTo` on the media element) while the hover scale on the image is a CSS transition. They target different elements/properties.
-- The theme fallback wipe creates a separate `aria-hidden` veil element animated by GSAP; it never shares an element/property with the View Transitions path.
+- The theme fallback creates a separate `aria-hidden` veil element animated with the Web Animations API (no GSAP import on this path); both reveal paths share the same keyframe builders from `src/lib/theme-reveal.ts`.
 - WebGL material colors are initialized once by React and then owned by GSAP so theme switches tween from the current color instead of snapping.
 
 ### Scroll system
@@ -374,19 +374,22 @@ Inside `useFrame` (`dt` clamped to `0.1s`, smoothing `1 - exp(-dt * 3.2)` for fr
 
 1. If the theme is unchanged, do nothing.
 2. If reduced motion is preferred, apply instantly.
-3. Otherwise, the origin is the click coordinates; keyboard activation (`event.detail === 0`) uses the toggle button's center.
-4. If `document.startViewTransition` exists:
+3. Otherwise, the origin is the **centre of the toggle button** (`getBoundingClientRect()`), for pointer and keyboard activation alike, so the wave always reads as coming from the control that triggered it.
+4. Reveal style and softness come from `THEME_REVEAL` in `src/lib/theme-reveal.ts` (`{ style: "circle", softnessPx: 28 }`). `style` can be `"circle"`, `"wipe"` (diagonal sweep), or `"fade"`; `softnessPx` is the constant-width feathered edge of the circular wave (`0` gives a crisp circle). Duration and easing are read from `--duration-reveal` (`900ms`) and `--ease-signature` (`cubic-bezier(0.16, 1, 0.3, 1)`). `parseCssDuration()` handles both `ms` and `s` serialisations of computed custom properties (`"900ms"` vs `"0.9s"`).
+5. If `document.startViewTransition` exists:
    - call `startViewTransition(() => applyTheme(next))`
-   - once `transition.ready` resolves, animate `::view-transition-new(root)` with `clip-path: circle(0px at x y)` → `circle(fullRadius at x y)` over `--duration-cinematic` using `--ease-swift`
-   - `globals.css` disables the default View Transitions cross-fade and layers old/new roots so the circle reveal is clean.
-5. If View Transitions is unavailable: lazy-import GSAP, append a fixed, `aria-hidden`, `pointer-events-none` veil carrying `data-theme={next}` (so `var(--canvas)` resolves to the **next** theme), animate its `clip-path` from a zero-radius circle to the full corner radius over `--duration-cinematic` with `power2.inOut`, then apply the theme and remove the veil. If GSAP fails to load, apply the theme instantly.
-6. The icon swap is a Motion `AnimatePresence mode="wait"` rotation/scale animation that respects `useReducedMotion`. The button exposes `aria-label="Dark mode"` and `aria-pressed={isDark}`.
+   - once `transition.ready` resolves, animate `::view-transition-new(root)` with Web Animations keyframes built by `revealKeyframes()` over `--duration-reveal` / `--ease-signature`
+   - crisp circle: `clip-path: circle(0px at x y)` → `circle(farthestCornerRadius at x y)`; wipe: diagonal `polygon()`; fade: `opacity: 0 → 1`
+   - soft circle: `html[data-theme-reveal="soft"]::view-transition-new(root)` receives a `radial-gradient` mask in `globals.css`, and the animation grows `mask-size` / `mask-position` around the origin. The radius overshoots by the feather width so the farthest corner is fully opaque at 100%.
+   - `globals.css` disables the default View Transitions cross-fade and layers old/new roots (`z-index: 1` / `2`) for a clean reveal. A run token makes sure an aborted transition cannot clear the state of the newer one during rapid toggles.
+6. If View Transitions is unavailable: append a fixed, `aria-hidden`, `pointer-events-none` veil carrying `data-theme={next}` (so `var(--canvas)` resolves to the **next** theme — dark tokens therefore also exist under `[data-theme="dark"]`, not only `:root`), animate it with the same keyframes via `Element.animate()`, then apply the theme and remove the veil when the animation finishes. If the Web Animations API is also unavailable, apply the theme instantly. A click during a running fallback reveal is ignored until it settles.
+7. The icon swap is a Motion `AnimatePresence mode="wait"` rotation/scale animation that respects `useReducedMotion`. The button exposes `aria-label="Dark mode"` and `aria-pressed={isDark}`.
 
 The WebGL scene receives `theme` from `useTheme()` and responds as described in the [Hero WebGL pipeline](#hero-webgl-pipeline), so canvas colors, lighting, studio map, and ring stay in sync with CSS tokens.
 
 ### Design tokens
 
-`src/app/globals.css` is the source of truth. Colors are plain CSS custom properties on `:root` (dark) and `[data-theme="light"]`, then mapped into Tailwind with `@theme inline`; `@custom-variant dark` binds Tailwind's `dark:` variant to `data-theme="dark"`.
+`src/app/globals.css` is the source of truth. Colors are plain CSS custom properties on `:root, [data-theme="dark"]` (dark — the `[data-theme="dark"]` selector lets the fallback veil resolve dark tokens on a nested element) and `[data-theme="light"]`, then mapped into Tailwind with `@theme inline`; `@custom-variant dark` binds Tailwind's `dark:` variant to `data-theme="dark"`.
 
 | Token | Dark — “After Hours” | Light — “Daylight Studio” | Usage |
 | --- | --- | --- | --- |
@@ -419,8 +422,8 @@ The WebGL scene receives `theme` from `useTheme()` and responds as described in 
 | Hover/press snap | `--duration-instant: 120ms` | `DURATION.instant` | — |
 | Buttons, toggles | `--duration-micro: 240ms` | `DURATION.micro` | — |
 | Menus, overlays | `--duration-ui: 420ms` | `DURATION.ui` | — |
-| Text/image reveals | `--duration-reveal: 900ms` | `DURATION.reveal` | `EASE.signature` (`expo.out`) |
-| Preloader exit, hero, theme reveal | `--duration-cinematic: 1400ms` | `DURATION.cinematic` | `EASE.swift` (`power2.inOut`) |
+| Text/image reveals, theme wave | `--duration-reveal: 900ms` | `DURATION.reveal` | `EASE.signature` (`expo.out`) |
+| Preloader exit, hero | `--duration-cinematic: 1400ms` | `DURATION.cinematic` | `EASE.swift` (`power2.inOut`) |
 | Staggers | `--stagger-tight/base/loose`: `60 / 90 / 140ms` | `STAGGER.tight/base/loose` | — |
 
 CSS easings: `--ease-signature: cubic-bezier(0.16, 1, 0.3, 1)`, `--ease-swift: cubic-bezier(0.65, 0, 0.35, 1)`, `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`. Motion principles: animate `transform` and `opacity` only, one signature moment per section, consistent stagger, and quiet in-between states.
@@ -547,7 +550,7 @@ The performance work is concentrated on the critical path — first paint, the p
 │  ├─ hooks/
 │  │  ├─ use-media-query.ts         # live matchMedia subscription
 │  │  ├─ use-prefers-reduced-motion.ts
-│  │  └─ use-theme.ts               # theme store + circular reveal/fallback
+│  │  └─ use-theme.ts               # theme store + reveal orchestration/fallback
 │  └─ lib/
 │     ├─ cn.ts                      # clsx + tailwind-merge
 │     ├─ content.ts                 # projects, about, stats, skills, process, testimonials
@@ -560,6 +563,7 @@ The performance work is concentrated on the critical path — first paint, the p
 │     ├─ site.ts                    # global site config/persona/nav/socials
 │     ├─ structured-data.ts         # schema.org ProfilePage graph
 │     ├─ theme.ts                   # theme types + pre-paint inline script
+│     ├─ theme-reveal.ts            # reveal config + geometry/WAAPI keyframes + duration parsing
 │     └─ webgl.ts                   # WebGL capability/cost gates
 ├─ tests/
 │  ├─ e2e/
@@ -578,6 +582,7 @@ The performance work is concentrated on the critical path — first paint, the p
 │     ├─ preloader-store.test.ts    # readiness, scene status/fallback, phase transitions, timer
 │     ├─ structured-data.test.ts    # JSON-LD graph shape/values
 │     ├─ theme.test.ts              # stored theme script + fallbacks
+│     ├─ theme-reveal.test.ts       # reveal geometry, keyframes, mask math, duration parsing
 │     └─ webgl.test.ts              # feature probe cache + live gates
 ├─ .nvmrc                           # Node 24
 ├─ eslint.config.mjs
@@ -601,7 +606,7 @@ The performance work is concentrated on the critical path — first paint, the p
 | Hero WebGL eligibility/deferral/fallback | `src/components/webgl/hero-visual.tsx`, `src/lib/webgl.ts` |
 | Pinning/scroll scenes | `src/components/sections/selected-work.tsx`, `process.tsx`, `src/lib/scroll.ts` |
 | Scroll/anchor behavior | `src/components/layout/smooth-scroll.tsx` |
-| Theme transition or persistence | `src/hooks/use-theme.ts`, `src/lib/theme.ts`, `src/components/layout/theme-toggle.tsx` |
+| Theme transition or persistence | `src/hooks/use-theme.ts`, `src/lib/theme-reveal.ts`, `src/lib/theme.ts`, `src/components/layout/theme-toggle.tsx` |
 | Metadata, sitemap, robots, JSON-LD | `src/app/layout.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/lib/structured-data.ts` |
 | Tests and CI | `tests/`, `vitest.config.mts`, `playwright.config.ts`, `.github/workflows/ci.yml` |
 
@@ -670,6 +675,7 @@ Editorial section headings and eyebrow copy (for example “Work that moves.”,
 ### 4. Theme and motion tokens
 
 - Colors, spacing, type scale, radii, easing, and durations live in `src/app/globals.css`. If you change a color or accent, also check `readHeroPalette()` fallbacks in `src/components/webgl/hero-scene.tsx` (it reads CSS tokens first, with hardcoded fallbacks) and the poster tokens so the static fallback matches the live scene.
+- **Theme reveal:** edit `THEME_REVEAL` in `src/lib/theme-reveal.ts` to switch between the `"circle"`, `"wipe"`, and `"fade"` styles or to tune `softnessPx` (the feathered edge width; `0` = crisp circle). Its timing uses `--duration-reveal` and `--ease-signature`. If you change `softnessPx` to `0`, the soft-mask CSS rule is simply unused.
 - If you change JS-driven durations/easings, update both `globals.css` and `src/lib/motion.ts`; `tests/unit/motion.test.ts` exists to catch drift. Keep new text combinations at AA contrast, especially on `--surface` and tinted accent chips.
 - Fonts are wired in `src/app/layout.tsx` (`next/font`) and mapped to `--font-display`, `--font-sans`, `--font-mono` inside `@theme inline` in `globals.css`.
 
@@ -701,6 +707,7 @@ Configuration: `vitest.config.mts` — `@` alias to `src`, `include: ["tests/uni
 | `preloader-store.test.ts` | Readiness signals, scene status/fallback rules, timed-out visit, phase transitions, hero intro handoff, above-the-fold image gate |
 | `webgl.test.ts` | Cached WebGL probe, live reduced-motion/data-saver/device-memory gates |
 | `theme.test.ts` | Theme init script: stored light/dark, invalid values, storage exceptions |
+| `theme-reveal.test.ts` | Farthest-corner radius, wipe polygon, soft mask gradient, circle/wipe/fade keyframes, CSS duration parsing (`ms`/`s`) |
 | `structured-data.test.ts` | ProfilePage/WebSite/Person graph shape, IDs, URLs, socials, skills |
 | `motion.test.ts` | JS duration/stagger/ease tokens stay in sync with `globals.css` |
 | `cn.test.ts` | Conditional classes + Tailwind conflict merging |
