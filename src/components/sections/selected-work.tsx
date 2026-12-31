@@ -335,7 +335,7 @@ export function SelectedWork() {
                       </div>
                       <span
                         aria-hidden="true"
-                        className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-muted transition duration-[var(--duration-ui)] ease-signature group-hover/card:border-accent group-hover/card:text-accent"
+                        className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-muted transition duration-[var(--duration-ui)] ease-signature group-hover/card:border-accent group-hover/card:bg-accent group-hover/card:text-on-accent motion-safe:group-hover/card:scale-110"
                       >
                         ↗
                       </span>
@@ -357,6 +357,7 @@ export function SelectedWork() {
 
                   <a
                     data-work-link
+                    data-cursor="View"
                     href={project.link}
                     target="_blank"
                     rel="noreferrer noopener"

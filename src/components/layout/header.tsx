@@ -25,7 +25,7 @@ export function Header() {
                     {item.label}
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-[var(--duration-micro)] ease-signature group-hover:scale-x-100"
+                      className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-[var(--duration-micro)] ease-signature group-hover:scale-x-100 group-focus-visible:scale-x-100"
                     />
                   </a>
                 </li>
