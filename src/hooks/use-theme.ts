@@ -67,6 +67,28 @@ let revealToken = 0;
 let fallbackInProgress = false;
 
 /**
+ * Recompute the reveal geometry for the current viewport. Mobile browser UI
+ * can change `innerHeight` mid-wave (address bar collapsing or entering
+ * fullscreen), and a mask sized for the old viewport leaves an uncovered
+ * strip at the bottom edge until the transition snaps at the end.
+ */
+function retargetReveal(
+  animation: Animation | null,
+  config: ThemeRevealConfig,
+  origin: ThemeRevealOrigin,
+) {
+  if (!animation) return;
+  const effect = animation.effect as KeyframeEffect | null;
+  if (!effect || typeof effect.setKeyframes !== "function") return;
+  effect.setKeyframes(
+    revealKeyframes(config, origin, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }),
+  );
+}
+
+/**
  * Fallback for browsers without the View Transitions API: a fixed, aria-hidden
  * veil painted in the next theme's canvas colour and revealed with the same
  * Web Animations keyframes. No animation library is loaded on this path.
@@ -109,20 +131,24 @@ function fallbackReveal(
   document.body.appendChild(veil);
 
   let settled = false;
+  let animation: Animation | null = null;
+  const onResize = () => retargetReveal(animation, config, origin);
   const finish = () => {
     if (settled) return;
     settled = true;
+    window.removeEventListener("resize", onResize);
     applyTheme(next);
     veil.remove();
     fallbackInProgress = false;
   };
 
   try {
-    const animation = veil.animate(revealKeyframes(config, origin, viewport), {
+    animation = veil.animate(revealKeyframes(config, origin, viewport), {
       duration,
       easing,
       fill: "forwards",
     });
+    window.addEventListener("resize", onResize);
     animation.finished.then(finish, finish);
   } catch {
     finish();
@@ -179,19 +205,29 @@ function transitionTheme(next: Theme, origin?: ThemeOrigin) {
     applyTheme(next);
   });
 
+  let animation: Animation | null = null;
+  const onResize = () => retargetReveal(animation, config, center);
+
   transition.ready
     .then(() => {
       if (revealToken !== token) return;
-      root.animate(revealKeyframes(config, center, viewport), {
-        duration,
-        easing,
-        // Keep the final mask/clip state applied after the animation ends.
-        // Without `forwards`, the soft mask snaps back to `mask-size: auto`
-        // (a small centred circle) for the frame between the animation
-        // finishing and the View Transition tearing down its pseudo tree.
-        fill: "forwards",
-        pseudoElement: "::view-transition-new(root)",
-      });
+      animation = root.animate(
+        revealKeyframes(config, center, {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        }),
+        {
+          duration,
+          easing,
+          // Keep the final mask/clip state applied after the animation ends.
+          // Without `forwards`, the soft mask snaps back to `mask-size: auto`
+          // (a small centred circle) for the frame between the animation
+          // finishing and the View Transition tearing down its pseudo tree.
+          fill: "forwards",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+      window.addEventListener("resize", onResize);
     })
     .catch(() => {
       // Transition was skipped (e.g. a newer toggle started); the theme change still applied.
@@ -199,6 +235,7 @@ function transitionTheme(next: Theme, origin?: ThemeOrigin) {
 
   transition.finished
     .finally(() => {
+      window.removeEventListener("resize", onResize);
       if (revealToken !== token) return;
       delete root.dataset.themeReveal;
     })

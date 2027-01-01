@@ -30,7 +30,7 @@ export function Contact() {
           index="05"
           eyebrow="Contact"
           titleLines={["Have a story", "worth telling?"]}
-          description="Currently booking select projects for 2026. Tell me what you're building — I usually reply within two working days."
+          description="Currently booking select projects for 2027. Tell me what you're building — I usually reply within two working days."
         />
 
         <div className="mt-10 grid gap-10 md:mt-12 lg:grid-cols-12 lg:items-end">

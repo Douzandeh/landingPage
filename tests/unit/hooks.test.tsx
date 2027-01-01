@@ -6,6 +6,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useTheme } from "@/hooks/use-theme";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { THEME_REVEAL, revealKeyframes } from "@/lib/theme-reveal";
 
 type Entry = { matches: boolean; listeners: Set<() => void> };
 
@@ -64,6 +65,8 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(document, "startViewTransition");
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
   vi.unstubAllGlobals();
 });
 
@@ -217,6 +220,59 @@ describe("useTheme", () => {
         pseudoElement: "::view-transition-new(root)",
       }),
     );
+  });
+
+  it("recomputes the reveal geometry when the viewport resizes mid-wave", async () => {
+    installMatchMedia({ [REDUCED]: false });
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 412 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 830 });
+    const setKeyframes = vi.fn();
+    Object.defineProperty(document.documentElement, "animate", {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => ({ effect: { setKeyframes } })),
+    });
+    let finishTransition!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finishTransition = resolve;
+    });
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((update: () => void) => {
+        update();
+        return {
+          ready: Promise.resolve(),
+          finished,
+          updateCallbackDone: Promise.resolve(),
+          skipTransition: vi.fn(),
+        };
+      }),
+    });
+
+    const origin = { x: 360, y: 36 };
+    const { result } = renderHook(() => useTheme());
+    act(() => result.current.toggleTheme(origin));
+    await Promise.resolve();
+    expect(setKeyframes).not.toHaveBeenCalled();
+
+    // Mobile browser chrome grows the viewport after the reveal started.
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 915 });
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(setKeyframes).toHaveBeenCalledTimes(1);
+    expect(setKeyframes).toHaveBeenLastCalledWith(
+      revealKeyframes(THEME_REVEAL, origin, { width: 412, height: 915 }),
+    );
+
+    await act(async () => {
+      finishTransition();
+      await finished;
+      await Promise.resolve();
+    });
+    window.dispatchEvent(new Event("resize"));
+    expect(setKeyframes).toHaveBeenCalledTimes(1);
   });
 
   it("still applies the theme if the transition promise rejects", async () => {

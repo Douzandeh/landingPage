@@ -116,7 +116,7 @@ export function About() {
               </div>
               <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-tag border border-white/10 bg-[#0a0a0c]/70 px-3 py-2 font-mono text-label uppercase text-[#f2eee3] backdrop-blur-sm">
                 <span>After hours</span>
-                <span className="text-[#ffb25c]">{siteConfig.location} · 2026</span>
+                <span className="text-[#ffb25c]">{siteConfig.location} · 2027</span>
               </div>
             </div>
           </Reveal>
