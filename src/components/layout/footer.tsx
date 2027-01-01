@@ -11,10 +11,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line">
       <Container className="py-12 md:py-16">
-        <Reveal
-          y={16}
-          className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]"
-        >
+        <Reveal y={16} className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Wordmark />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-muted">
@@ -24,7 +21,9 @@ export function Footer() {
           </div>
 
           <nav aria-label="Footer">
-            <p className="font-mono text-label uppercase text-ink-faint">Index</p>
+            <p className="font-mono text-label uppercase text-ink-faint">
+              Index
+            </p>
             <ul className="mt-4 space-y-2.5">
               {siteConfig.nav.map((item) => (
                 <li key={item.href}>
@@ -37,7 +36,9 @@ export function Footer() {
           </nav>
 
           <div>
-            <p className="font-mono text-label uppercase text-ink-faint">Elsewhere</p>
+            <p className="font-mono text-label uppercase text-ink-faint">
+              Elsewhere
+            </p>
             <ul aria-label="Elsewhere" className="mt-4 space-y-2.5">
               {siteConfig.socials.map((social) => (
                 <li key={social} className="text-sm text-ink-muted">
@@ -57,10 +58,6 @@ export function Footer() {
           <div className="flex flex-col gap-1">
             <p className="font-mono text-label text-ink-faint">
               {siteConfig.copyright}
-            </p>
-            <p className="font-mono text-label text-ink-faint">
-              Built by{" "}
-              <span className="text-ink-muted">{siteConfig.credit}</span>
             </p>
           </div>
           <a

@@ -51,14 +51,12 @@ test.describe("demo content integrity", () => {
     }
   });
 
-  test("footer keeps the requested copyright and credits Hossein Douzandeh", async ({
-    page,
-  }) => {
+  test("footer shows the copyright line", async ({ page }) => {
     const footer = page.locator("footer");
     await expect(footer).toContainText(
-      "© 2026 Adrian Vale. All rights reserved.",
+      "© 2027 Hossein Douzandeh. All rights reserved.",
     );
-    await expect(footer).toContainText("Hossein Douzandeh");
+    await expect(footer).not.toContainText("Built by");
   });
 
   test("ships an installable standalone PWA manifest", async ({ page }) => {

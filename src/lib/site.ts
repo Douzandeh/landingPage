@@ -10,10 +10,8 @@ export const siteConfig = {
   url: "https://adrianvale.studio",
   email: "hello@adrianvale.studio",
   location: "Lisbon",
-  /** Display-only copyright line (kept as requested). */
-  copyright: "© 2026 Adrian Vale. All rights reserved.",
-  /** Site author credit shown in the footer. */
-  credit: "Hossein Douzandeh",
+  /** Copyright line shown in the footer. */
+  copyright: "© 2027 Hossein Douzandeh. All rights reserved.",
   hero: {
     tagline:
       "I design and build cinematic web experiences where type, motion, and code share the same frame.",

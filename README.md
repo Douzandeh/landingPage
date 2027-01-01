@@ -50,7 +50,7 @@ The page is one continuous story about a studio seen two ways: **After Hours** (
 | **About + Skills** | Bio, studio visual with scroll parallax, three count-up stats, and an infinite skills marquee that pauses on hover/focus. |
 | **Process** | A pinned four-step scroll story (Discover → Design → Build → Polish) on desktop, stacked steps elsewhere. |
 | **Testimonials** | Three lightweight quote cards with staggered reveals; easy to remove or replace. |
-| **Contact + Footer** | Display-only email and social names, site index, copyright and author credit, back-to-top. |
+| **Contact + Footer** | Display-only email and social names, site index, copyright line, back-to-top. |
 
 The implementation is designed around a few hard constraints:
 
@@ -382,6 +382,7 @@ Inside `useFrame` (`dt` clamped to `0.1s`, smoothing `1 - exp(-dt * 3.2)` for fr
    - crisp circle: `clip-path: circle(0px at x y)` → `circle(farthestCornerRadius at x y)`; wipe: diagonal `polygon()`; fade: `opacity: 0 → 1`
    - soft circle: `html[data-theme-reveal="soft"]::view-transition-new(root)` receives a `radial-gradient` mask in `globals.css`, and the animation grows `mask-size` / `mask-position` around the origin. The radius overshoots by the feather width so the farthest corner is fully opaque at 100%.
    - `globals.css` disables the default View Transitions cross-fade and layers old/new roots (`z-index: 1` / `2`) for a clean reveal. A run token makes sure an aborted transition cannot clear the state of the newer one during rapid toggles.
+   - **Viewport changes mid-wave:** mobile browser chrome can change `innerHeight` while the wave is running (URL bar collapsing, entering fullscreen on the first tap, rotation). A `resize` listener calls `KeyframeEffect.setKeyframes()` with geometry recomputed for the live `innerWidth`/`innerHeight` (both the View Transition animation and the Web Animations veil), so the mask still covers the bottom edge instead of leaving the old theme visible in a strip until the transition snaps. The listener is removed when the reveal settles.
 6. If View Transitions is unavailable: append a fixed, `aria-hidden`, `pointer-events-none` veil carrying `data-theme={next}` (so `var(--canvas)` resolves to the **next** theme — dark tokens therefore also exist under `[data-theme="dark"]`, not only `:root`), animate it with the same keyframes via `Element.animate()`, then apply the theme and remove the veil when the animation finishes. If the Web Animations API is also unavailable, apply the theme instantly. A click during a running fallback reveal is ignored until it settles.
 7. The icon swap is a Motion `AnimatePresence mode="wait"` rotation/scale animation that respects `useReducedMotion`. The button exposes `aria-label="Dark mode"` and `aria-pressed={isDark}`.
 
@@ -517,7 +518,7 @@ The performance work is concentrated on the critical path — first paint, the p
 │  │  └─ sitemap.ts                 # /sitemap.xml
 │  ├─ components/
 │  │  ├─ layout/
-│  │  │  ├─ footer.tsx              # footer navigation, display-only socials, copyright + credit
+│  │  │  ├─ footer.tsx              # footer navigation, display-only socials, copyright
 │  │  │  ├─ grain-overlay.tsx       # fixed SVG feTurbulence film grain
 │  │  │  ├─ header.tsx              # sticky top bar
 │  │  │  ├─ mobile-fullscreen.tsx   # first-tap fullscreen request on mobile
@@ -600,7 +601,7 @@ The performance work is concentrated on the critical path — first paint, the p
 
 | If you want to change… | Start here |
 | --- | --- |
-| Studio brand, contact details, nav, socials, copyright/credit, production URL | `src/lib/site.ts` |
+| Studio brand, contact details, nav, socials, copyright, production URL | `src/lib/site.ts` |
 | PWA manifest, icons, mobile fullscreen | `src/app/manifest.ts`, `public/icons/`, `src/components/layout/mobile-fullscreen.tsx` |
 | Projects, bio, stats, skills, process steps, testimonials | `src/lib/content.ts` |
 | Colors, typography, spacing, shell/pin/poster CSS | `src/app/globals.css` (rationale in `docs/design/design-direction.md`) |
@@ -628,7 +629,7 @@ The performance work is concentrated on the critical path — first paint, the p
 | 4 | **Process** (`#process`) | `components/sections/process.tsx` | Pinned four-step scrub story with rail/markers/counter | Stacked steps; reveals only when motion allowed |
 | 5 | **Testimonials** (`#testimonials`) | `components/sections/testimonials.tsx` | Staggered reveals | Static visible cards |
 | 6 | **Contact** (`#contact`) | `components/sections/contact.tsx` | Reveal + display-only email pill and social names (not links) | Reveal only |
-| 7 | **Footer** | `components/layout/footer.tsx` | Wordmark, nav index, display-only socials, copyright + author credit, back-to-top | Same, responsive grid |
+| 7 | **Footer** | `components/layout/footer.tsx` | Wordmark, nav index, display-only socials, copyright line, back-to-top | Same, responsive grid |
 | — | **Global overlays** | `grain-overlay.tsx`, `cursor-follower.tsx`, `mobile-fullscreen.tsx` | Grain at `--grain-opacity`; "View" follower on opt-in fine pointers | Grain stays; follower not mounted on touch/reduced motion; first tap requests fullscreen on supported mobile browsers |
 
 The hero's "Scroll to explore" link, header nav, footer nav, and footer "Back to top" all target section/`#top` anchors and are handled by the Lenis anchor interceptor when smooth scrolling is active.
@@ -650,15 +651,14 @@ export const siteConfig = {
   url: "https://adrianvale.studio", // production origin: canonical, OG, sitemap, JSON-LD
   email: "hello@adrianvale.studio", // display-only text (no mailto link)
   location: "Lisbon",
-  copyright: "© 2026 Adrian Vale. All rights reserved.",
-  credit: "Hossein Douzandeh",
+  copyright: "© 2027 Hossein Douzandeh. All rights reserved.",
   hero: { tagline, availability, volume },
   nav: [{ label, href }, …],
   socials: ["GitHub", "LinkedIn", "Instagram", "Dribbble"], // display-only names
 } as const;
 ```
 
-Changing `name` automatically updates the split two-line wordmark in the preloader and hero, the metadata title, JSON-LD, footer, and the header wordmark (which renders `siteConfig.name` plus an accent full stop). `copyright` is a fixed display string (not derived from the current year); `credit` appears beneath it in the footer. Update `url` when attaching a custom domain, and replace the icons in `public/icons/` if the brand mark changes.
+Changing `name` automatically updates the split two-line wordmark in the preloader and hero, the metadata title, JSON-LD, footer, and the header wordmark (which renders `siteConfig.name` plus an accent full stop). `copyright` is a fixed display string shown in the footer (not derived from the current year). Update `url` when attaching a custom domain, and replace the icons in `public/icons/` if the brand mark changes.
 
 ### 2. Sections content — `src/lib/content.ts`
 
@@ -741,7 +741,7 @@ Configuration: `playwright.config.ts`.
 | --- | --- |
 | `preloader.spec.ts` | First-visit overlay shows and gates, then unmounts; repeat/reload in the same session skips it |
 | `theme.spec.ts` | Dark default; stored light theme applied before hydration (no FOUC, JS chunks blocked while CSS stays); toggle, persistence, keyboard operation; Web Animations veil fallback without View Transitions |
-| `content.spec.ts` | Studio brand in the hero; project cards and social/email content are display-only and never navigate; footer copyright + Hossein Douzandeh credit; installable standalone PWA manifest |
+| `content.spec.ts` | Studio brand in the hero; project cards and social/email content are display-only and never navigate; footer copyright line; installable standalone PWA manifest |
 | `mobile-fullscreen.spec.ts` | Mobile only: one fullscreen request on the first tap (`navigationUI: "hide"`) and none on desktop |
 | `reduced-motion.spec.ts` | Skipped preloader; static poster with no WebGL; no pins, Lenis, marquee animation, or custom cursor; reveals remain visible; live reduced-motion toggle both ways |
 | `work.spec.ts` | Desktop pinned horizontal track travel and counter; compact stacked layout; reduced-motion stacked fallback |
@@ -834,7 +834,7 @@ After attaching a custom domain, update `siteConfig.url` in `src/lib/site.ts` (a
 
 ## Credits & license
 
-- **Content:** After Hours (studio brand), the fictional copyright line, the projects, testimonials, and all visual assets are in-house showcase material. No stock photography or third-party assets are bundled.
+- **Content:** After Hours (studio brand), the projects, testimonials, and all visual assets are in-house showcase material. No stock photography or third-party assets are bundled.
 - **Design & development:** Hossein Douzandeh.
 - **Fonts:** Bricolage Grotesque, Manrope, and JetBrains Mono, served via `next/font/google`; each is distributed under the SIL Open Font License 1.1.
 - **3D simplex noise:** the GLSL implementation in `src/components/webgl/chrome-material.ts` is adapted from Ashima Arts / Stefan Gustavson (MIT).

@@ -44,7 +44,7 @@ export const projects: readonly Project[] = [
   {
     slug: "aurelia",
     title: "Aurelia",
-    year: "2026",
+    year: "2027",
     tags: ["Brand Identity", "WebGL", "Motion"],
     description:
       "A launch experience for a spatial-audio studio — liquid chrome forms that bend to the pointer and score the scroll.",
